@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LineageOS for PCs: one row of the bar's right click menu, as the divider menu's row. -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="48dp"
+    android:focusable="true"
+    android:clickable="true"
+    android:importantForAccessibility="yes"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:background="@drawable/rounded_popup_ripple"
+    android:paddingStart="10dp"
+    android:paddingEnd="16dp"
+    android:theme="@style/PopupItem">
+
+    <View
+        android:id="@+id/pc_bar_menu_icon"
+        android:layout_margin="6dp"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:importantForAccessibility="no"
+        android:backgroundTint="@color/materialColorOnSurface" />
+
+    <TextView
+        android:id="@+id/pc_bar_menu_label"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:paddingStart="12dp"
+        android:gravity="start|center_vertical"
+        android:textAlignment="viewStart"
+        android:fontFamily="@*android:string/config_bodyFontFamilyMedium"
+        android:lines="1"
+        android:ellipsize="end"
+        android:textSize="14sp"
+        android:textColor="@color/materialColorOnSurface" />
+</LinearLayout>

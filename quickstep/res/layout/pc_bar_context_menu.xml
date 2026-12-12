@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LineageOS for PCs: the menu a right click on the taskbar's empty area opens. Rows are added in
+     code (PcBarContextMenuView); the surface is the popups' own, frosted when the bar is. -->
+<com.android.launcher3.taskbar.pc.PcBarContextMenuView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pc_bar_context_menu"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:minWidth="@dimen/taskbar_pinning_popup_menu_width"
+    android:padding="6dp"
+    android:focusable="true"
+    android:elevation="@dimen/deep_shortcuts_elevation"
+    android:importantForAccessibility="no"
+    android:background="@drawable/popup_background"
+    android:orientation="vertical" />
