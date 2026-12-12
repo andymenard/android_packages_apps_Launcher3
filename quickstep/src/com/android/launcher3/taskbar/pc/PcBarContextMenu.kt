@@ -61,12 +61,11 @@ class PcBarContextMenu(private val context: TaskbarActivityContext) {
         }
     }
 
-    // Opened by its activity: the search trampoline only takes calls from Settings Intelligence.
-    // The system page's activity is exported and shows the fragment its extra names.
+    // The page has its own activity in Settings: the search trampoline only takes calls from
+    // Settings Intelligence, and an activity that names its fragment ignores the fragment extra.
     private fun taskbarSettingsIntent(): Intent =
         Intent()
-            .setComponent(ComponentName(SETTINGS_PACKAGE, "$SETTINGS_PACKAGE.Settings\$SystemDashboardActivity"))
-            .putExtra(EXTRA_SHOW_FRAGMENT, TASKBAR_FRAGMENT)
+            .setComponent(ComponentName(SETTINGS_PACKAGE, TASKBAR_SETTINGS_ACTIVITY))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     private fun taskManagerIntent(): Intent =
@@ -77,7 +76,6 @@ class PcBarContextMenu(private val context: TaskbarActivityContext) {
     private companion object {
         const val TASK_MANAGER_PACKAGE = "org.lineageos.pctaskmanager"
         const val SETTINGS_PACKAGE = "com.android.settings"
-        const val EXTRA_SHOW_FRAGMENT = ":settings:show_fragment"
-        const val TASKBAR_FRAGMENT = "com.android.settings.system.PcTaskbarFragment"
+        const val TASKBAR_SETTINGS_ACTIVITY = "$SETTINGS_PACKAGE.Settings\$PcTaskbarSettingsActivity"
     }
 }
