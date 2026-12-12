@@ -376,10 +376,9 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         // won't show up if the expressive theme is enabled and simple view is disabled
         final boolean shouldShowInSetup = !mContext.isUserSetupComplete()
                 && (!mIsExpressiveThemeEnabled || mContext.isSimpleViewEnabled());
-        // A PC's taskbar shows Back, Home and Overview with gestures too: the pointer has no
-        // edge swipe to stand in for them.
-        final boolean alwaysShowButtons = isThreeButtonNav || shouldShowInSetup
-                || mContext.isDesktopFormFactor();
+        // The buttons follow the navigation mode on a PC too: with gestures there are none, and a
+        // change of mode recreates the taskbar (PerDisplayTaskbarResource, CHANGE_NAVIGATION_MODE).
+        final boolean alwaysShowButtons = isThreeButtonNav || shouldShowInSetup;
 
         // Make sure to remove nav bar buttons translation when any of the following occur:
         // - Notification shade is expanded
