@@ -166,8 +166,9 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
     }
 
     private boolean shouldIgnoreMouseClickAndDrag(MotionEvent ev) {
-        return Flags.enableCursorDrivenWorkflows() && !isTrackpadMotionEvent(ev)
-                && ev.isFromSource(InputDevice.SOURCE_MOUSE);
+        // In the App Library's Edit mode a mouse drag moves apps (PcAppFolders), so it must reach it.
+        return Flags.enableCursorDrivenWorkflows() && !PcAppFolders.isEditing()
+                && !isTrackpadMotionEvent(ev) && ev.isFromSource(InputDevice.SOURCE_MOUSE);
     }
 
     @Override
