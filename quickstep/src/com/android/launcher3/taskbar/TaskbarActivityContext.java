@@ -2689,11 +2689,12 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         switch (ev.getActionMasked()) {
             case MotionEvent.ACTION_HOVER_ENTER:
             case MotionEvent.ACTION_HOVER_MOVE:
-                if (mAutoHideRevealed && mPcBar != null
+                if (mPcBar != null
                         && !mPcBar.isOverBar(ev.getX(), ev.getY(), mDragLayer.getHeight())) {
-                    // The dock's empty sides: hides like leaving the window, without restarting
-                    // the wait on every move.
-                    if (!mAutoHideHandler.hasCallbacks(mAutoHideRunnable)) {
+                    // The dock's empty sides: hidden, they do not reveal it; shown, they hide it
+                    // like leaving the window, without restarting the wait on every move.
+                    if (mAutoHideRevealed
+                            && !mAutoHideHandler.hasCallbacks(mAutoHideRunnable)) {
                         mAutoHideHandler.postDelayed(mAutoHideRunnable, AUTOHIDE_HOVER_DELAY_MS);
                     }
                     break;

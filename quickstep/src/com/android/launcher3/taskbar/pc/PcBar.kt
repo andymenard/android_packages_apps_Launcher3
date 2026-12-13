@@ -142,11 +142,13 @@ class PcBar(
         get() = barHeightPx + maxGapPx
 
     /**
-     * What the apps are told to leave out of the taskbar's height: the gap, while the bar is (or
-     * is going to be) on the edge, so a maximized window ends where the bar begins.
+     * What the apps are told to leave out of the taskbar's height: the gap, at all times while the
+     * bar attaches. The shell's maximize bounds and its test for a maximized window both come from
+     * these insets: reporting the gap only while attached made a maximized window stop being
+     * maximized (62 dp up, 56 dp up, 62 dp up...) and the bar bounce. Now they are the bar's alone.
      */
     val insetsReductionPx: Int
-        get() = if (attachesWhenMaximized) (maxGapPx * (1f - gapTarget)).roundToInt() else 0
+        get() = if (attachesWhenMaximized) maxGapPx else 0
 
     private val sideInsetPx: Int
         get() = if (mode == PcBarMode.SINGLE) (px(10f) * gapProgress).roundToInt() else 0
@@ -708,11 +710,6 @@ class PcBar(
                 }
                 start()
             }
-        // The apps are told the new height now, and a maximized window follows the bar.
-        context.controllers.runAfterInit {
-            context.controllers.taskbarInsetsController
-                .onTaskbarOrBubblebarWindowHeightOrInsetsChanged()
-        }
     }
 
     /** The bar is drawn, and its apps and buttons are placed, with the gap of the moment. */
