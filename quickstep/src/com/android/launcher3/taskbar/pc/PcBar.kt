@@ -21,6 +21,7 @@ import android.app.TaskStackListener
 import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.animation.ValueAnimator
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
@@ -32,6 +33,7 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.database.ContentObserver
 import android.os.RemoteException
 import android.provider.Settings
 import android.util.Log
@@ -47,6 +49,7 @@ import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.DeviceProfile
 import com.android.launcher3.R
+import com.android.app.animation.Interpolators
 import com.android.launcher3.model.data.TaskItemInfo
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.taskbar.customization.TaskbarContainer
@@ -74,6 +77,8 @@ class PcBar(
     private val context: TaskbarActivityContext,
     val mode: PcBarMode,
     isNavAtStartSetting: Boolean,
+    isFloatingSetting: Boolean = true,
+    isAttachSetting: Boolean = false,
 ) {
 
     private val density = context.resources.displayMetrics.density
@@ -107,13 +112,44 @@ class PcBar(
         get() = isNavAtStart != isRtl
 
     val barHeightPx = px(mode.barHeightDp * sizeScale)
-    val bottomGapPx = px(mode.bottomGapDp.toFloat())
 
-    /** Space the taskbar takes at the screen's bottom: the bar and the gap under it. */
+    /**
+     * Whether the bar floats above the screen's edge (Settings.Secure pc_bar_floating, on when
+     * unset): off, the single bar and the docks sit on the edge with no gap.
+     */
+    private val isFloating = mode.isFloating && isFloatingSetting
+
+    /** The gap a floating bar keeps from the edge, which the window and the profile make room for. */
+    private val maxGapPx = if (isFloating) px(mode.bottomGapDp.toFloat()) else 0
+
+    /**
+     * Settings.Secure pc_bar_attach_maximized: the floating bar sits on the edge while the focused
+     * window is maximized ([ATTACHED_KEY], written by the shell), and floats again after.
+     */
+    private val attachesWhenMaximized = isFloating && isAttachSetting
+
+    // 1 while the bar floats, 0 once it sits on the edge (always, when it does not float): the gap and the side insets follow it.
+    private var gapProgress = if (isFloating && !(attachesWhenMaximized && readAttached())) 1f else 0f
+    private var gapTarget = gapProgress
+    private var gapAnimator: ValueAnimator? = null
+
+    /** The gap under the bar now. */
+    val bottomGapPx: Int
+        get() = (maxGapPx * gapProgress).roundToInt()
+
+    /** Space the taskbar takes at the screen's bottom: the bar and its largest gap. */
     val taskbarHeightPx: Int
-        get() = barHeightPx + bottomGapPx
+        get() = barHeightPx + maxGapPx
 
-    private val sideInsetPx = if (mode == PcBarMode.SINGLE) px(10f) else 0
+    /**
+     * What the apps are told to leave out of the taskbar's height: the gap, while the bar is (or
+     * is going to be) on the edge, so a maximized window ends where the bar begins.
+     */
+    val insetsReductionPx: Int
+        get() = if (attachesWhenMaximized) (maxGapPx * (1f - gapTarget)).roundToInt() else 0
+
+    private val sideInsetPx: Int
+        get() = if (mode == PcBarMode.SINGLE) (px(10f) * gapProgress).roundToInt() else 0
     private val cornerRadiusPx = px(16f).toFloat()
     private val paddingPx = px(if (isClassic) 6f else 8f)
 
@@ -321,7 +357,7 @@ class PcBar(
         // Paint.alpha replaces the color's own: the glass tone is see-through, so scale it instead.
         fillPaint.alpha = Color.alpha(surfaceColor) * alpha / 255
         linePaint.alpha = Color.alpha(lineColor) * alpha / 255
-        if (!mode.isFloating) {
+        if (!mode.isDock && (!isFloating || gapProgress <= 0f)) {
             fillPaint.clearShadowLayer()
             barRect.set(0f, top, canvas.width.toFloat(), bottom)
             drawBlur(canvas, 0f, alpha)
@@ -338,31 +374,37 @@ class PcBar(
         } else {
             barRect.set(sideInsetPx.toFloat(), top, (canvas.width - sideInsetPx).toFloat(), bottom)
         }
+        // The corners and the shadow fade out as the bar settles on the edge.
+        val radius = cornerRadiusPx * gapProgress
         // A short shadow under the bar (0 6 18 at 22% of black). The frosted bar would show its own
         // shadow through: only the part outside the bar is drawn, then the blur and the tone.
-        fillPaint.setShadowLayer(
-            shadowBlurPx,
-            0f,
-            shadowOffsetPx,
-            Color.argb((SHADOW_ALPHA * alpha).roundToInt(), 0, 0, 0),
-        )
-        if (isGlass) {
-            shadowPath.rewind()
-            shadowPath.addRoundRect(barRect, cornerRadiusPx, cornerRadiusPx, Path.Direction.CW)
-            canvas.save()
-            canvas.clipOutPath(shadowPath)
-            canvas.drawRoundRect(barRect, cornerRadiusPx, cornerRadiusPx, fillPaint)
-            canvas.restore()
-            fillPaint.clearShadowLayer()
-            drawBlur(canvas, cornerRadiusPx, alpha)
+        if (gapProgress > 0f) {
+            fillPaint.setShadowLayer(
+                shadowBlurPx,
+                0f,
+                shadowOffsetPx,
+                Color.argb((SHADOW_ALPHA * alpha * gapProgress).roundToInt(), 0, 0, 0),
+            )
         }
-        canvas.drawRoundRect(barRect, cornerRadiusPx, cornerRadiusPx, fillPaint)
+        if (isGlass) {
+            if (gapProgress > 0f) {
+                shadowPath.rewind()
+                shadowPath.addRoundRect(barRect, radius, radius, Path.Direction.CW)
+                canvas.save()
+                canvas.clipOutPath(shadowPath)
+                canvas.drawRoundRect(barRect, radius, radius, fillPaint)
+                canvas.restore()
+            }
+            fillPaint.clearShadowLayer()
+            drawBlur(canvas, radius, alpha)
+        }
+        canvas.drawRoundRect(barRect, radius, radius, fillPaint)
         fillPaint.clearShadowLayer()
         // The frosted bar has no outline, only the lines between its groups.
         if (!isGlass) {
             val half = lineWidthPx / 2
             barRect.inset(half, half)
-            canvas.drawRoundRect(barRect, cornerRadiusPx - half, cornerRadiusPx - half, linePaint)
+            canvas.drawRoundRect(barRect, max(0f, radius - half), max(0f, radius - half), linePaint)
         }
         val lineTop = top + (barHeightPx - dividerHeightPx) / 2
         for (i in 0 until dividerCount) {
@@ -440,6 +482,7 @@ class PcBar(
      */
     fun onIconsLaidOut(view: View, iconsLeft: Int, iconsRight: Int) {
         taskbarView = view
+        followAttach()
         if (!mode.isDock) return
         var count = 0
         val dividerCenter = groupGapPx + dividerSlotPx / 2f
@@ -627,7 +670,69 @@ class PcBar(
         }
     }
 
+    // ---- Floating bar that attaches to the edge ----
+
+    private fun readAttached(): Boolean =
+        Settings.System.getInt(context.contentResolver, attachedKey(context.displayId), 0) != 0
+
+    private var isFollowingAttach = false
+    private val attachObserver =
+        object : ContentObserver(getTaskbarUiThread().handler) {
+            override fun onChange(selfChange: Boolean) = onAttachedChanged()
+        }
+
+    /** Follows the shell's report of a maximized window (once, from the first layout). */
+    private fun followAttach() {
+        if (!attachesWhenMaximized || isFollowingAttach) return
+        isFollowingAttach = true
+        context.contentResolver.registerContentObserver(
+            Settings.System.getUriFor(attachedKey(context.displayId)),
+            false,
+            attachObserver,
+        )
+        onAttachedChanged()
+    }
+
+    private fun onAttachedChanged() {
+        val target = if (readAttached()) 0f else 1f
+        if (target == gapTarget) return
+        gapTarget = target
+        gapAnimator?.cancel()
+        gapAnimator =
+            ValueAnimator.ofFloat(gapProgress, target).apply {
+                duration = ATTACH_DURATION_MS
+                interpolator = Interpolators.EMPHASIZED
+                addUpdateListener {
+                    gapProgress = it.animatedValue as Float
+                    applyGap()
+                }
+                start()
+            }
+        // The apps are told the new height now, and a maximized window follows the bar.
+        context.controllers.runAfterInit {
+            context.controllers.taskbarInsetsController
+                .onTaskbarOrBubblebarWindowHeightOrInsetsChanged()
+        }
+    }
+
+    /** The bar is drawn, and its apps and buttons are placed, with the gap of the moment. */
+    private fun applyGap() {
+        taskbarView?.requestLayout()
+        navContainer?.let { nav ->
+            (nav.layoutParams as? FrameLayout.LayoutParams)?.let {
+                applyNavContainerParams(it)
+                nav.requestLayout()
+            }
+        }
+        context.dragLayer.invalidate()
+    }
+
     fun onDestroy() {
+        gapAnimator?.cancel()
+        if (isFollowingAttach) {
+            isFollowingAttach = false
+            context.contentResolver.unregisterContentObserver(attachObserver)
+        }
         barBlur?.setVisible(false, false)
         barBlur = null
         if (!isListeningToFocus) return
@@ -821,6 +926,7 @@ class PcBar(
         private const val TAG = "PcBar"
         private const val INVALID_TASK_ID = -1
         private const val SHADOW_ALPHA = 0.22f
+        private const val ATTACH_DURATION_MS = 220L
         private const val START_GLYPH_FILL = 0.81f
 
         // Material state layers: on surface at 8% under the pointer, 12% while pressed.
@@ -868,6 +974,16 @@ class PcBar(
          * Transparency and blur (pc_ui_blur), Reduce blur effects and battery saver.
          */
         private fun Context.isPcGlassEnabled(): Boolean = WindowBlurState.getInstance(this).value
+
+        /**
+         * Settings.System, written by the shell: 1 while the focused window of the display is
+         * maximized (SystemUI's PcBarSettings.ATTACHED keeps the same name).
+         */
+        const val ATTACHED = "pc_bar_attached"
+
+        /** The built-in display keeps the plain key; any other display's key ends with its id. */
+        fun attachedKey(displayId: Int): String =
+            if (displayId == Display.DEFAULT_DISPLAY) ATTACHED else "${ATTACHED}_$displayId"
 
         /** Settings.System, read by SystemUI: see [publishStatusEnd]. */
         const val DOCK_STATUS_END = "pc_dock_status_end_px"

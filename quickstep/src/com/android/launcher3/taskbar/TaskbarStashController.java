@@ -69,6 +69,7 @@ import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.anim.AnimationSuccessListener;
 import com.android.launcher3.anim.AnimatorListeners;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
+import com.android.launcher3.taskbar.pc.PcBar;
 import com.android.launcher3.util.MultiPropertyFactory.MultiProperty;
 import com.android.launcher3.util.SettingsCache;
 import com.android.quickstep.SystemUiProxy;
@@ -596,6 +597,13 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      * @see android.view.WindowInsets.Type#systemBars()
      */
     public int getContentHeightToReportToApps() {
+        int height = getContentHeightBeforePcGap();
+        PcBar pcBar = mActivity.getPcBar();
+        // A floating bar on the edge (attached to a maximized window) has no gap to leave out.
+        return pcBar == null || height <= 0 ? height : Math.max(0, height - pcBar.getInsetsReductionPx());
+    }
+
+    private int getContentHeightBeforePcGap() {
         if (mActivity.isAutoHide()) {
             // Auto hide (Settings.Secure pc_bar_autohide): the taskbar draws over the apps.
             return 0;

@@ -254,6 +254,9 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     static final Uri URI_PC_STATUS_WIDTH = Secure.getUriFor("pc_status_width_px");
     static final Uri URI_PC_CLASSIC_BAR = Secure.getUriFor("pc_classic_bar");
     static final Uri URI_PC_BAR_DOCK = Secure.getUriFor("pc_bar_dock");
+    // The floating bar (on when unset) and its attaching to the edge (off when unset).
+    static final Uri URI_PC_BAR_FLOATING = Secure.getUriFor("pc_bar_floating");
+    static final Uri URI_PC_BAR_ATTACH = Secure.getUriFor("pc_bar_attach_maximized");
     /** The two bars: Back, Home and Overview at the taskbar's start instead of its end (#249). */
     static final Uri URI_PC_NAV_BUTTONS_START = Secure.getUriFor("pc_nav_buttons_start");
     /** CapivaConnect's main switch: its button in a PC's taskbar opens the phone panel. */
@@ -333,6 +336,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     private final boolean mIsClassicBar;
     // Settings.Secure pc_bar_dock as read, also where the layout ignores it (classic).
     private final boolean mIsBarDockSetting;
+    private final boolean mIsBarFloatingSetting;
+    private final boolean mIsBarAttachSetting;
     // Settings.Secure pc_nav_buttons_start as read, also where the layout ignores it.
     private final boolean mIsNavButtonsStartSetting;
     // Settings.Secure capiva_connect_enabled as read.
@@ -409,11 +414,13 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         mIsAutoHide = isPrimaryDisplay && settingsCache.getValue(URI_PC_BAR_AUTOHIDE);
         mIsClassicBar = mIsSingleBar && settingsCache.getValue(URI_PC_CLASSIC_BAR);
         mIsBarDockSetting = settingsCache.getValue(URI_PC_BAR_DOCK);
+        mIsBarFloatingSetting = settingsCache.getValue(URI_PC_BAR_FLOATING);
+        mIsBarAttachSetting = settingsCache.getValue(URI_PC_BAR_ATTACH);
         mIsNavButtonsStartSetting = settingsCache.getValue(URI_PC_NAV_BUTTONS_START);
         mIsPhoneHubEnabled = settingsCache.getValue(URI_CAPIVA_CONNECT);
         mPcBar = isDesktopFormFactor() ? new PcBar(this,
                 PcBarMode.of(mIsSingleBar, mIsClassicBar, mIsBarDockSetting),
-                mIsNavButtonsStartSetting) : null;
+                mIsNavButtonsStartSetting, mIsBarFloatingSetting, mIsBarAttachSetting) : null;
         mClassicStatusWidthPx = isStatusWidthRead() ? readClassicStatusWidthPx(this) : 0;
         mIsNavBarKidsMode = settingsCache.getValue(URI_NAV_BAR_KIDS_MODE);
         mIsTaskbarEnabled = settingsCache.getValue(URI_ENABLE_TASKBAR);
@@ -2744,6 +2751,16 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     /** Settings.Secure pc_bar_dock: the bar is a centered dock (not with the classic layout). */
     public boolean isBarDockSetting() {
         return mIsBarDockSetting;
+    }
+
+    /** Settings.Secure pc_bar_floating: the single bar and the docks float above the edge. */
+    public boolean isBarFloatingSetting() {
+        return mIsBarFloatingSetting;
+    }
+
+    /** Settings.Secure pc_bar_attach_maximized: the floating bar sits on the edge for a maximized window. */
+    public boolean isBarAttachSetting() {
+        return mIsBarAttachSetting;
     }
 
     /**

@@ -232,6 +232,12 @@ object StaticObjectModule {
             setOf(ContextualSearchStateManager.SEARCH_ALL_ENTRYPOINTS_ENABLED_URI)
         } else emptySet()
 
+    // The floating bar of a PC (Settings.Secure pc_bar_floating) is on when unset.
+    @Provides
+    @ElementsIntoSet
+    @Named("SETTINGS_ENABLED_BY_DEFAULT")
+    fun provideBarFloatingDefault(): Set<Uri> = setOf(Settings.Secure.getUriFor("pc_bar_floating"))
+
     @Provides
     @JvmStatic
     @LauncherAppSingleton
