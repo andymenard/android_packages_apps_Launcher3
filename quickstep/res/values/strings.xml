@@ -445,4 +445,7 @@
     <!-- Label of a taskbar suggestion to continue an app that is open on another of the user's
          devices: app name, then the device's name, e.g. "Chrome on Pixel 9". [CHAR LIMIT=NONE] -->
     <string name="handoff_suggestion_label"><xliff:g id="app_name" example="Chrome">%1$s</xliff:g> on <xliff:g id="device_name" example="Pixel 9">%2$s</xliff:g></string>
+    <!-- Label of a desk Overview shows while a window is dragged, to drop the window on it. [CHAR LIMIT=20] -->
+    <string name="overview_desk_drop_label">Desktop <xliff:g id="number" example="2">%1$d</xliff:g></string>
+
 </resources>

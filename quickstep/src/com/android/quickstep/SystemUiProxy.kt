@@ -1292,6 +1292,26 @@ constructor(
             )
         }
 
+    /** Call shell to move a task with given `taskId` to the desk `deskId`, and activate it */
+    fun moveTaskToDesk(
+        taskId: Int,
+        deskId: Int,
+        transitionSource: DesktopModeTransitionSource,
+        successCallback: Runnable,
+    ) =
+        executeWithErrorLog({ "Failed call moveTaskToDesk" }) {
+            desktopMode?.moveTaskToDesk(
+                taskId,
+                deskId,
+                transitionSource,
+                object : IMoveToDesktopCallback.Stub() {
+                    override fun onTaskMovedToDesktop() {
+                        successCallback.run()
+                    }
+                },
+            )
+        }
+
     /** Call shell to remove the desktop that is on given `displayId` */
     fun removeDefaultDeskInDisplay(displayId: Int, transitionSource: DesktopModeTransitionSource) =
         executeWithErrorLog({ "Failed call removeDefaultDeskInDisplay" }) {

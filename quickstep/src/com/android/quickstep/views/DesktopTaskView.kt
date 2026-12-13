@@ -47,6 +47,7 @@ import com.android.internal.jank.Cuj.CUJ_LAUNCHER_APP_LAUNCH_FROM_RECENTS
 import com.android.launcher3.R
 import com.android.launcher3.dagger.ActivityContextComponent
 import com.android.launcher3.statehandlers.DesktopVisibilityController
+import com.android.launcher3.statehandlers.DesktopVisibilityController.Companion.INACTIVE_DESK_ID
 import com.android.launcher3.testing.TestLogging
 import com.android.launcher3.testing.shared.TestProtocol
 import com.android.launcher3.util.KFloatProperty
@@ -123,6 +124,13 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
     private lateinit var addDeskButton: AddDesktopButton
     /** Add desktop and Clear all, at the top right corner of the desk, below the status bar. */
     private lateinit var deskButtons: LinearLayout
+    /** The other desks, shown while a window is dragged, to drop it on one. */
+    private lateinit var deskDropStrip: DeskDropStrip
+    private var draggedContainer: TaskContainer? = null
+    private val dragRestTranslation = PointF()
+
+    private val windowDragListener =
+        WindowDragListener(::onWindowDragStart, ::onWindowDragMove, ::onWindowDragEnd)
 
     /**
      * Controls the gradual transition from the default positions to the organized non-overlapping
@@ -203,6 +211,51 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         deskButtonsParams.topMargin = deskMargin
         deskButtonsParams.marginEnd = deskMargin
         addView(deskButtons, deskButtonsParams)
+        deskDropStrip = DeskDropStrip(context)
+        val dropStripParams =
+            LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        dropStripParams.gravity = Gravity.TOP or Gravity.START
+        dropStripParams.topMargin = deskMargin
+        dropStripParams.marginStart = deskMargin
+        addView(deskDropStrip, dropStripParams)
+    }
+
+    /** Lifts the window, and shows the other desks to drop it on. False when there is none. */
+    private fun onWindowDragStart(window: View): Boolean {
+        val recentsView = recentsView ?: return false
+        val container = taskContainers.firstOrNull { it.taskContentView === window } ?: return false
+        val desks = recentsView.desktopTaskViews
+        val otherDesks =
+            desks.withIndex().filter { it.value.deskId != deskId }.map { it.value.deskId to it.index + 1 }
+        if (otherDesks.isEmpty()) return false
+        deskDropStrip.setDesks(otherDesks)
+        deskDropStrip.show(true)
+        draggedContainer = container
+        dragRestTranslation.set(window.translationX, window.translationY)
+        window.translationZ = resources.getDimension(R.dimen.overview_desk_margin)
+        return true
+    }
+
+    private fun onWindowDragMove(window: View, dx: Float, dy: Float, rawX: Float, rawY: Float) {
+        if (draggedContainer == null) return
+        window.translationX = dragRestTranslation.x + dx
+        window.translationY = dragRestTranslation.y + dy
+        deskDropStrip.highlight(deskDropStrip.findDeskAt(rawX, rawY))
+    }
+
+    private fun onWindowDragEnd(window: View, rawX: Float, rawY: Float, isDropped: Boolean) {
+        val container = draggedContainer ?: return
+        draggedContainer = null
+        val targetDeskId = if (isDropped) deskDropStrip.findDeskAt(rawX, rawY) else INACTIVE_DESK_ID
+        deskDropStrip.highlight(INACTIVE_DESK_ID)
+        deskDropStrip.show(false)
+        window.translationZ = 0f
+        // Dropped on the desk the window is on, or on no desk: the window goes back.
+        if (targetDeskId == INACTIVE_DESK_ID || targetDeskId == deskId) {
+            positionTaskWindows()
+            return
+        }
+        recentsView?.moveTaskToDesk(container, targetDeskId) {}
     }
 
     /**
@@ -228,6 +281,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
     /** Keeps the desk's buttons below the status bar, which the desk, the whole screen, is under. */
     private fun updateDeskButtonsMargin() {
         deskButtons.updateLayoutParams<LayoutParams> { topMargin = getDeskButtonsTop() }
+        deskDropStrip.updateLayoutParams<LayoutParams> { topMargin = getDeskButtonsTop() }
     }
 
     /** Where the desk's buttons start: below the status bar, which the desk is under. */
@@ -468,6 +522,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                 contentView.addView(taskContentView, backgroundViewIndex + 1)
                 val snapshotView = taskContentView.findViewById<TaskThumbnailView>(R.id.snapshot)
                 taskContentView.setOnClickListener { launchWindow(task) }
+                taskContentView.setOnTouchListener(windowDragListener)
                 // Desktop tasks should have their own accessibility nodes so specific
                 // actions can be performed on them.
                 taskContentView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES

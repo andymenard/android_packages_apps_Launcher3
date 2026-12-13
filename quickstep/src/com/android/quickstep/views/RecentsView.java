@@ -5939,6 +5939,45 @@ public abstract class RecentsView<
         });
     }
 
+    /** Returns the desks of Overview, in order, skipping the stub desk made only for Overview. */
+    public List<DesktopTaskView> getDesktopTaskViews() {
+        List<DesktopTaskView> desks = new ArrayList<>();
+        for (int i = 0; i < getTaskViewCount(); i++) {
+            if (getTaskViewAt(i) instanceof DesktopTaskView desk
+                    && desk.getDeskId() != INACTIVE_DESK_ID) {
+                desks.add(desk);
+            }
+        }
+        return desks;
+    }
+
+    /**
+     * Moves the provided task into the desk {@code deskId}, which Shell activates, and invokes
+     * {@code successCallback} if succeeded.
+     */
+    public void moveTaskToDesk(TaskContainer taskContainer, int deskId,
+            Runnable successCallback) {
+        if (!mDesktopState.canEnterDesktopMode() || deskId == INACTIVE_DESK_ID) {
+            return;
+        }
+        switchToScreenshot(() -> finishRecentsAnimation(/* toHome= */true, /* shouldPip= */false,
+                () -> moveTaskToDeskInternal(taskContainer, deskId, successCallback)));
+    }
+
+    private void moveTaskToDeskInternal(TaskContainer taskContainer, int deskId,
+            Runnable successCallback) {
+        if (mDesktopRecentsTransitionController == null) {
+            return;
+        }
+        mDesktopRecentsTransitionController.moveToDesk(taskContainer.getTask().key.id, deskId,
+                DesktopModeTransitionSource.RECENTS, () -> {
+                    successCallback.run();
+                    if (mContainer instanceof RecentsWindowManager recentsWindowManager) {
+                        post(() -> recentsWindowManager.getStateManager().moveToRestState());
+                    }
+                });
+    }
+
     /**
      * Move the provided task into external display and invoke {@code successCallback} if succeeded.
      */

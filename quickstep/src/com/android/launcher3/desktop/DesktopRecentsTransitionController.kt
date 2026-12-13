@@ -97,6 +97,16 @@ class DesktopRecentsTransitionController(
         )
     }
 
+    /** Move a task of the recents view to the desk [deskId], which Shell activates. */
+    fun moveToDesk(
+        taskId: Int,
+        deskId: Int,
+        transitionSource: DesktopModeTransitionSource,
+        successCallback: Runnable,
+    ) {
+        systemUiProxy.moveTaskToDesk(taskId, deskId, transitionSource, successCallback)
+    }
+
     /** Move task to external display from recents view */
     fun moveToExternalDisplay(taskId: Int, transitionSource: DesktopModeTransitionSource) {
         systemUiProxy.moveToExternalDisplay(taskId, transitionSource)

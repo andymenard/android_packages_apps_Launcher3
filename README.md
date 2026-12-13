@@ -93,6 +93,12 @@ has no scale to resist when the swipe goes on past it (`AnimatorControllerWithRe
 into Overview from the desktop or a full screen app spreads the windows with the fingers. Other desks
 stay off screen, beside this one.
 
+A window can be dragged to another desk: hold the mouse or touchpad button and move, or long press with a
+finger and move (`WindowDragListener`). While it is lifted, the other desks show as glass chips at the top left
+(`DeskDropStrip`; a desk made only for Overview is not one); dropped on a chip, the window moves to that desk
+and Shell activates it (`RecentsView.moveTaskToDesk`, `IDesktopMode.moveTaskToDesk`). Dropped anywhere else,
+or on its own desk, it goes back. A plain click still opens the window.
+
 The arrow keys move the focus between the windows of the desk, as in a grid
 (`DesktopTaskView.moveWindowFocus`); Down, or any arrow when the desk is the only card, enters the
 desk; past the last window Left and Right go on to the next card. Enter opens the focused window and
