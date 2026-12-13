@@ -271,6 +271,16 @@ class PcBar(
     private var dividerCount = 0
     private var publishedStatusEnd = Int.MIN_VALUE
 
+    /**
+     * Whether the point ([x], [y]) of a window [viewHeight] tall is over the bar. Auto hide counts
+     * only the dock itself: the window spans the screen's width, and its empty sides would keep a
+     * dock shown. Any other layout is its window's width, and answers true.
+     */
+    fun isOverBar(x: Float, y: Float, viewHeight: Int): Boolean {
+        if (!mode.isDock || dockRight <= dockLeft) return true
+        return x in dockLeft..dockRight && y >= viewHeight - bottomGapPx - barHeightPx
+    }
+
     private var taskbarView: View? = null
     private var navContainer: View? = null
     private var lastNavWidth = 0
