@@ -55,6 +55,9 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     private var pointerX = 0f
     private var blur: BackgroundBlurDrawable? = null
 
+    /** Runs once the menu is out of the window, however it got out. */
+    var onGone: (() -> Unit)? = null
+
     override fun isOfType(type: Int): Boolean = type and TYPE_TASKBAR_PINNING_POPUP != 0
 
     override fun getTargetObjectLocation(outPos: Rect) {
@@ -114,6 +117,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         super.onDetachedFromWindow()
         blur?.setVisible(false, false)
         blur = null
+        onGone?.invoke()
     }
 
     override fun setAlpha(alpha: Float) {

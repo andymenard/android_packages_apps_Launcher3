@@ -50,12 +50,21 @@ class PcBarContextMenu(private val context: TaskbarActivityContext) {
                 ) as PcBarContextMenuView<*>
             menu.populate(anchor, x, items)
             menu.requestFocus()
-            menu.addOnCloseCallback {
-                context.setTaskbarWindowFullscreen(
-                    false,
-                    TaskbarActivityContext.TASKBAR_WINDOW_TASKBAR_PINNING,
-                )
+            // One release for every way out (an item, an outside click, Back, the view leaving the
+            // window): the popup count and the full screen flag must each be given back once.
+            var released = false
+            val release = {
+                if (!released) {
+                    released = true
+                    context.setTaskbarWindowFullscreen(
+                        false,
+                        TaskbarActivityContext.TASKBAR_WINDOW_TASKBAR_PINNING,
+                    )
+                    context.dragLayer.post { context.onPopupVisibilityChanged(false) }
+                }
             }
+            menu.addOnCloseCallback(release)
+            menu.onGone = release
             context.onPopupVisibilityChanged(true)
             menu.show()
         }
