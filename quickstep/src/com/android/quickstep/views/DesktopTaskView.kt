@@ -227,11 +227,24 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
 
     /** Keeps the desk's buttons below the status bar, which the desk, the whole screen, is under. */
     private fun updateDeskButtonsMargin() {
+        deskButtons.updateLayoutParams<LayoutParams> { topMargin = getDeskButtonsTop() }
+    }
+
+    /** Where the desk's buttons start: below the status bar, which the desk is under. */
+    private fun getDeskButtonsTop(): Int {
         val deskMargin = resources.getDimensionPixelSize(R.dimen.overview_desk_margin)
         val statusBarHeight = container.deviceProfile.insets.top
-        deskButtons.updateLayoutParams<LayoutParams> {
-            topMargin = (statusBarHeight - lastComputedTaskSize.top).coerceAtLeast(0) + deskMargin
-        }
+        return (statusBarHeight - lastComputedTaskSize.top).coerceAtLeast(0) + deskMargin
+    }
+
+    /**
+     * The room from the top of the screen that the windows leave free, so that the desk's buttons
+     * never sit over a window or its close button, however small the screen is.
+     */
+    private fun getDeskButtonsBand(): Int {
+        val deskMargin = resources.getDimensionPixelSize(R.dimen.overview_desk_margin)
+        val buttonHeight = resources.getDimensionPixelSize(R.dimen.add_desktop_button_size)
+        return getDeskButtonsTop() + buttonHeight + deskMargin
     }
 
     /**
@@ -779,13 +792,20 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
     private fun getDesktopLayoutConfig(): DesktopLayoutConfig {
         val (widthScale, heightScale) = getScreenScaleFactors()
         val res = context.resources
+        val buttonsBand = getDeskButtonsBand()
         return DesktopLayoutConfig(
             desktopBounds = getScreenRect(),
             topBottomMarginOneRow =
-                (res.getDimensionPixelSize(R.dimen.desktop_top_bottom_margin_one_row) / heightScale)
+                (maxOf(
+                        res.getDimensionPixelSize(R.dimen.desktop_top_bottom_margin_one_row),
+                        buttonsBand,
+                    ) / heightScale)
                     .toInt(),
             topMarginMultiRows =
-                (res.getDimensionPixelSize(R.dimen.desktop_top_margin_multi_rows) / heightScale)
+                (maxOf(
+                        res.getDimensionPixelSize(R.dimen.desktop_top_margin_multi_rows),
+                        buttonsBand,
+                    ) / heightScale)
                     .toInt(),
             bottomMarginMultiRows =
                 (res.getDimensionPixelSize(R.dimen.desktop_bottom_margin_multi_rows) / heightScale)
