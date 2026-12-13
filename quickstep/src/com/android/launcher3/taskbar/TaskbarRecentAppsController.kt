@@ -189,6 +189,17 @@ class TaskbarRecentAppsController(
             .distinctBy { it.key.id }
     }
 
+    /**
+     * The open tasks (windows) a taskbar icon stands for, from its view's [tag]: every window of a
+     * pinned app's [ItemInfo], or the one window of an unpinned running app's [SingleTask].
+     */
+    fun getTasksOfTag(tag: Any?): List<Task> =
+        when (tag) {
+            is ItemInfo -> getTasksOfItem(tag)
+            is SingleTask -> listOf(tag.task)
+            else -> emptyList()
+        }
+
     /** Get the [RunningAppState] for the given task. */
     fun getRunningAppState(taskId: Int): RunningAppState {
         return when (taskId) {

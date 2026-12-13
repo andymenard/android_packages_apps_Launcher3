@@ -51,7 +51,6 @@ import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.apppairs.AppPairIcon;
 import com.android.launcher3.folder.FolderIcon;
-import com.android.launcher3.model.data.ItemInfo;
 import com.android.quickstep.SystemUiProxy;
 import com.android.systemui.shared.recents.model.Task;
 import com.android.launcher3.views.ArrowTipView;
@@ -229,12 +228,11 @@ public class TaskbarHoverToolTipController implements View.OnHoverListener {
      * app, once the thumbnails are loaded.
      */
     private void maybeRevealHoverPreview() {
-        if (!(mHoverView instanceof BubbleTextView btv)
-                || !(btv.getTag() instanceof ItemInfo item)) {
+        if (!(mHoverView instanceof BubbleTextView btv)) {
             return;
         }
         final List<Task> tasks = mActivity.getControllers().taskbarRecentAppsController
-                .getTasksOfItem(item);
+                .getTasksOfTag(btv.getTag());
         if (tasks.isEmpty()) {
             return;
         }
