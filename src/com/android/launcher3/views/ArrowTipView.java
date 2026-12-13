@@ -421,9 +421,9 @@ public class ArrowTipView extends AbstractFloatingView {
             // Adjust the tooltip vertically.
             @Px int viewHeight = getHeight();
             boolean isPointingUp = mIsPointingUp;
-            if (mIsPointingUp
+            if (isFlipAllowed() && (mIsPointingUp
                     ? (yCoordUpPointingTip + viewHeight > parentViewHeight)
-                    : (yCoordDownPointingTip - viewHeight < 0)) {
+                    : (yCoordDownPointingTip - viewHeight < 0))) {
                 // Flip the view if it exceeds the vertical bounds of screen.
                 isPointingUp = !mIsPointingUp;
             }
@@ -446,6 +446,14 @@ public class ArrowTipView extends AbstractFloatingView {
 
         mOpenAnimator.start();
         return this;
+    }
+
+    /**
+     * Whether the tip may flip to the other side of its anchor when it does not fit the parent.
+     * A subclass whose parent is about to change size returns false to keep its side.
+     */
+    protected boolean isFlipAllowed() {
+        return true;
     }
 
     private void updateArrowTipInView(boolean isPointingUp) {

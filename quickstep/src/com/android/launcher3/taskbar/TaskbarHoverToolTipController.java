@@ -393,6 +393,14 @@ public class TaskbarHoverToolTipController implements View.OnHoverListener {
             return false;
         }
 
+        @Override
+        protected boolean isFlipAllowed() {
+            // The card always sits above the taskbar with the arrow on its bottom edge. It opens
+            // while the taskbar window is still the thin strip and about to grow to fullscreen, so
+            // measuring the room above the icon now would wrongly flip the arrow to the top edge.
+            return false;
+        }
+
         void showAbove(int arrowXCoord, int yCoord) {
             ViewGroup parent = mActivityContext.getDragLayer();
             if (parent.indexOfChild(this) < 0) {
