@@ -24,6 +24,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.android.launcher3.R;
 import com.android.launcher3.allapps.ActivityAllAppsContainerView;
 import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem;
+import com.android.launcher3.allapps.SearchRecyclerView;
 import com.android.launcher3.views.ActivityContext;
 
 import java.util.List;
@@ -41,7 +42,9 @@ public class AllAppsSearchUiDelegate {
 
     /** Invoked when an All Apps {@link RecyclerView} is initialized. */
     public void onInitializeRecyclerView(RecyclerView rv) {
-        // Do nothing.
+        if (rv instanceof SearchRecyclerView) {
+            DefaultSearchAdapterProvider.attachHighlight(mAppsView, rv);
+        }
     }
 
     /** Invoked when search results are updated in All Apps. */

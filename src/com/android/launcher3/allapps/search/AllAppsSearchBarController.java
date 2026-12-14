@@ -117,19 +117,28 @@ public class AllAppsSearchBarController
 
     @Override
     public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
-
-        if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_GO || (
-                actionId == EditorInfo.IME_NULL && event != null
-                        && event.getAction() == KeyEvent.ACTION_DOWN)) {
-            if (actionId == EditorInfo.IME_NULL) {
-                Log.i(TAG, "User pressed ENTER key");
-            } else {
-                Log.i(TAG, "User tapped ime search button");
-            }
-            // selectFocusedView should return SearchTargetEvent that is passed onto onClick
-            return mLauncher.getAppsView().getMainAdapterProvider().launchHighlightedItem();
+        boolean isEnterKey = actionId == EditorInfo.IME_NULL && event != null;
+        if (actionId != EditorInfo.IME_ACTION_SEARCH && actionId != EditorInfo.IME_ACTION_GO
+                && !isEnterKey) {
+            return false;
         }
-        return false;
+        if (event != null && event.getAction() != KeyEvent.ACTION_DOWN) {
+            // A hardware Enter comes here with the search action on its key down, and again on its
+            // key up once the key down was taken: the key down opened the result, so the key up
+            // is taken without opening it again (or moving the focus to the next result).
+            return event.getAction() == KeyEvent.ACTION_UP;
+        }
+        if (event != null && event.getRepeatCount() > 0) {
+            // Holding Enter opens the result once.
+            return true;
+        }
+        if (event != null) {
+            Log.i(TAG, "User pressed ENTER key");
+        } else {
+            Log.i(TAG, "User tapped ime search button");
+        }
+        // selectFocusedView should return SearchTargetEvent that is passed onto onClick
+        return mLauncher.getAppsView().getMainAdapterProvider().launchHighlightedItem();
     }
 
     @Override
