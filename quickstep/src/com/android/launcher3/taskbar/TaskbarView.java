@@ -1455,9 +1455,13 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
      * aligned - returns 0.
      */
     public float getTranslationXForBubbleBarPosition(BubbleBarLocation location) {
+        // The classic layout keeps its icons at the left edge wherever the bubble bar is: moving
+        // them for it took the Start button's room away (#346 report, "right after the bar
+        // opened, then stuck to the edge").
         if (!mControllerCallbacks.isBubbleBarEnabled()
                 || location == mBubbleBarLocation
                 || !mActivityContext.shouldStartAlignTaskbar()
+                || mActivityContext.isClassicBar()
         ) {
             return 0;
         }
@@ -1479,7 +1483,11 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         applyClassicStartAlign();
-        int spaceNeeded = getIconLayoutWidth();
+        // The classic layout starts its icons at a set room from the left edge, so it takes the
+        // width they really use. The estimate missed by a few pixels whenever the bar had no
+        // running apps' divider, and pushed the Start button that far toward the edge.
+        int spaceNeeded = mActivityContext.isClassicBar()
+                ? getLaidOutIconsWidth() : getIconLayoutWidth();
         boolean layoutRtl = isLayoutRtl();
         DeviceProfile deviceProfile = mActivityContext.getDeviceProfile();
         // The classic layout also keeps the icons out of SystemUI's status area before the buttons.
@@ -1704,6 +1712,30 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         // count can be negative if views aren't added
         return Math.max(0, count);
     }
+    /**
+     * The width the children take when {@link #onLayout} lays them out, from the same steps: an
+     * icon or a group of icons with a margin on each side, the divider overlapping its margins.
+     */
+    private int getLaidOutIconsWidth() {
+        int width = 0;
+        for (int i = getChildCount() - 1; i >= 0; i--) {
+            View child = getChildAt(i);
+            if (child.getVisibility() == View.GONE || child == mQsb) {
+                continue;
+            }
+            if (child == mAllAppsButtonContainer) {
+                width += 2 * mItemMarginLeftRight + mAllAppsButtonContainer.getSpaceNeeded();
+            } else if (child == mTaskbarDividerContainer) {
+                width += mTaskbarDividerContainer.getSpaceNeeded() - 2 * mItemMarginLeftRight;
+            } else if (child instanceof TaskbarPinnedAppIconContainer tic) {
+                width += 2 * mItemMarginLeftRight + tic.getSpaceNeeded();
+            } else {
+                width += 2 * mItemMarginLeftRight + mIconTouchSize;
+            }
+        }
+        return width;
+    }
+
     /**
      * Returns the space used by the icons.
      */
