@@ -109,6 +109,7 @@ import com.android.launcher3.taskbar.bubbles.BubbleBarController;
 import com.android.launcher3.taskbar.navbutton.NavButtonLayoutFactory;
 import com.android.launcher3.taskbar.navbutton.NavButtonLayoutFactory.NavButtonLayoutter;
 import com.android.launcher3.taskbar.navbutton.NearestTouchFrame;
+import com.android.launcher3.taskbar.pc.PcHideButton;
 import com.android.launcher3.taskbar.pc.PcPhoneButton;
 import com.android.launcher3.util.DimensionUtils;
 import com.android.launcher3.util.LockedUserState;
@@ -271,6 +272,8 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
     private ImageView mRecentsButton;
     // CapivaConnect's button on a PC's taskbar, first of the buttons; null without it.
     private @Nullable PcPhoneButton mPhoneButton;
+    // The hide button on a PC's taskbar, last of the buttons; null without it.
+    private @Nullable PcHideButton mHideButton;
     private Space mSpace;
 
     private TaskbarTransitions mTaskbarTransitions;
@@ -411,6 +414,9 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         if (mContext.hasPhoneHubButton()) {
             initPhoneButton();
         }
+        if (mContext.hasHideButton()) {
+            initHideButton();
+        }
         if (alwaysShowButtons) {
             initButtons(mNavButtonContainer, mEndContextualContainer,
                     mControllers.navButtonController);
@@ -423,8 +429,8 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
                         mControllers.taskbarDragLayerController.getNavbarBackgroundAlpha(),
                         flags -> (flags & FLAG_ONLY_BACK_FOR_BOUNCER_VISIBLE) != 0));
             }
-        } else if (mPhoneButton != null) {
-            // Gesture navigation: CapivaConnect's button stays alone where the 3 buttons would be.
+        } else if (mPhoneButton != null || mHideButton != null) {
+            // Gesture navigation: CapivaConnect's and the hide button stay where the 3 buttons would be.
             publishClassicNavWidth();
             updateButtonLayoutSpacing();
         } else {
@@ -484,6 +490,18 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
                 R.layout.taskbar_nav_button);
         mContext.getPcBar().setPhoneButton(button);
         mPhoneButton = new PcPhoneButton(mContext, mContext.getPcBar(), button);
+        mPropertyHolders.add(new StatePropertyHolder(button,
+                flags -> (flags & FLAG_KEYGUARD_VISIBLE) == 0
+                        && (flags & FLAG_SCREEN_PINNING_ACTIVE) == 0
+                        && (flags & FLAG_TASKBAR_STASHED_ON_CD) == 0));
+    }
+
+    /** The hide button, last of a PC's buttons (PcBar puts it back there after each layout). */
+    private void initHideButton() {
+        ImageView button = addButton(mNavButtonContainer, R.id.pc_hide_bar_button,
+                R.layout.taskbar_nav_button);
+        mContext.getPcBar().setHideButton(button);
+        mHideButton = new PcHideButton(mContext, button);
         mPropertyHolders.add(new StatePropertyHolder(button,
                 flags -> (flags & FLAG_KEYGUARD_VISIBLE) == 0
                         && (flags & FLAG_SCREEN_PINNING_ACTIVE) == 0
@@ -1263,6 +1281,7 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
             mPhoneButton.onDestroy();
             mPhoneButton = null;
         }
+        mHideButton = null;
 
         moveNavButtonsBackToTaskbarWindow();
         mNavButtonContainer.removeAllViews();

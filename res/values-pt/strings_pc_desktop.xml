@@ -36,6 +36,8 @@
     <string name="pc_phone_hub_label">CapivaConnect</string>
     <string name="pc_phone_hub_battery">CapivaConnect: celular com <xliff:g id="percent" example="84">%1$d</xliff:g>%%</string>
     <string name="pc_phone_hub_connected">CapivaConnect: celular conectado</string>
+    <string name="pc_hide_bar">Ocultar a barra de tarefas</string>
+    <string name="pc_show_bar">Manter a barra de tarefas visível</string>
     <string name="pc_phone_hub_away">CapivaConnect: celular desconectado</string>
     <string name="icon_pack_title">Pacote de ícones</string>
     <string name="icon_pack_system_default">Padrão do sistema</string>

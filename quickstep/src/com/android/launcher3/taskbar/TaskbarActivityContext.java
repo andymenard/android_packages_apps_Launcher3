@@ -261,6 +261,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     static final Uri URI_PC_NAV_BUTTONS_START = Secure.getUriFor("pc_nav_buttons_start");
     /** CapivaConnect's main switch: its button in a PC's taskbar opens the phone panel. */
     static final Uri URI_CAPIVA_CONNECT = Secure.getUriFor("capiva_connect_enabled");
+    /** The taskbar's hide button, next to Back, Home and Overview: it toggles pc_bar_autohide. */
+    static final Uri URI_PC_HIDE_BUTTON = Secure.getUriFor("pc_bar_hide_button");
     private static final Uri URI_USER_SETUP_COMPLETE = Secure.getUriFor(Secure.USER_SETUP_COMPLETE);
     private static final Uri URI_NAV_BAR_KIDS_MODE = Secure.getUriFor(Secure.NAV_BAR_KIDS_MODE);
     private static final Uri URI_ENABLE_TASKBAR = LineageSettings.System.getUriFor(
@@ -342,6 +344,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     private final boolean mIsNavButtonsStartSetting;
     // Settings.Secure capiva_connect_enabled as read.
     private final boolean mIsPhoneHubEnabled;
+    // Settings.Secure pc_bar_hide_button as read.
+    private final boolean mIsHideButtonSetting;
     // The PC's look of the taskbar (desktop form factor only), see PcBar.
     private final @Nullable PcBar mPcBar;
     private int mClassicStatusWidthPx;
@@ -418,6 +422,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         mIsBarAttachSetting = settingsCache.getValue(URI_PC_BAR_ATTACH);
         mIsNavButtonsStartSetting = settingsCache.getValue(URI_PC_NAV_BUTTONS_START);
         mIsPhoneHubEnabled = settingsCache.getValue(URI_CAPIVA_CONNECT);
+        mIsHideButtonSetting = settingsCache.getValue(URI_PC_HIDE_BUTTON);
         mPcBar = isDesktopFormFactor() ? new PcBar(this,
                 PcBarMode.of(mIsSingleBar, mIsClassicBar, mIsBarDockSetting),
                 mIsNavButtonsStartSetting, mIsBarFloatingSetting, mIsBarAttachSetting) : null;
@@ -2780,6 +2785,16 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     /** CapivaConnect's button shows on a PC's taskbar while its main switch is on. */
     public boolean hasPhoneHubButton() {
         return mPcBar != null && mIsPhoneHubEnabled;
+    }
+
+    /** Settings.Secure pc_bar_hide_button, as read when this taskbar was made. */
+    public boolean isHideButtonSetting() {
+        return mIsHideButtonSetting;
+    }
+
+    /** The hide button shows on a PC's taskbar of the main display while its switch is on. */
+    public boolean hasHideButton() {
+        return mPcBar != null && mIsHideButtonSetting && isPrimaryDisplay();
     }
 
     /** The PC's look of the taskbar, or null when this is not a PC (desktop form factor). */

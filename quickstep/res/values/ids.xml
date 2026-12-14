@@ -31,6 +31,8 @@
 
     <!-- LineageOS for PCs: CapivaConnect's button, first of the taskbar's buttons. -->
     <item type="id" name="pc_phone_hub_button" />
+    <!-- LineageOS for PCs: the button that hides the taskbar, last of the taskbar's buttons. -->
+    <item type="id" name="pc_hide_bar_button" />
 
     <!-- Accessibility action to move app icon in the taskbar -->
     <item type="id" name="action_move_item_left" />

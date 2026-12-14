@@ -59,6 +59,10 @@
     <string name="pc_phone_hub_battery">CapivaConnect: phone at <xliff:g id="percent" example="84">%1$d</xliff:g>%%</string>
     <!-- Tooltip of CapivaConnect's button on the taskbar while the phone is connected, battery unknown. [CHAR LIMIT=60] -->
     <string name="pc_phone_hub_connected">CapivaConnect: phone connected</string>
+    <!-- Tooltip of the taskbar's button that hides the taskbar. [CHAR LIMIT=40] -->
+    <string name="pc_hide_bar">Hide taskbar</string>
+    <!-- Tooltip of the same button while the taskbar hides on its own: it keeps the taskbar shown. [CHAR LIMIT=40] -->
+    <string name="pc_show_bar">Keep taskbar shown</string>
     <!-- Tooltip of CapivaConnect's button on the taskbar while the paired phone is out of reach. [CHAR LIMIT=60] -->
     <string name="pc_phone_hub_away">CapivaConnect: phone not connected</string>
     <!-- Home setting: the icon pack app whose icons the launcher shows instead of the apps' own. [CHAR LIMIT=40] -->

@@ -326,6 +326,9 @@ class PcBar(
     /** CapivaConnect's button ([PcPhoneButton]), first of the buttons, when the taskbar has it. */
     var phoneButton: View? = null
 
+    /** The hide button ([PcHideButton]), last of the buttons, when the taskbar has it. */
+    var hideButton: View? = null
+
     // The app buttons styled here, to draw them again when the focused task changes.
     private val tiles = Collections.newSetFromMap(WeakHashMap<BubbleTextView, Boolean>())
     private var focusedTaskId = INVALID_TASK_ID
@@ -560,6 +563,7 @@ class PcBar(
     fun styleNavButtons(container: LinearLayout) {
         attachNavContainer(container)
         phoneButton?.let { placeFirst(container, it) }
+        hideButton?.let { placeLast(container, it) }
         if (isClassic) {
             container.background = LeftLineDrawable(lineColor, lineWidthPx)
             container.setPaddingRelative(classicNavPaddingPx * 2, 0, 0, 0)
@@ -586,6 +590,7 @@ class PcBar(
                     R.id.home -> R.drawable.ic_pc_bar_home
                     R.id.recent_apps -> R.drawable.ic_pc_bar_overview
                     R.id.pc_phone_hub_button -> R.drawable.ic_pc_bar_phone
+                    R.id.pc_hide_bar_button -> PcHideButton.glyphOf(context)
                     else -> 0
                 }
             if (glyph != 0) (button as? ImageView)?.setImageResource(glyph)
@@ -597,6 +602,13 @@ class PcBar(
         if (container.indexOfChild(button) == 0) return
         (button.parent as? ViewGroup)?.removeView(button)
         container.addView(button, 0)
+    }
+
+    // Same for the hide button: it goes back after Overview.
+    private fun placeLast(container: LinearLayout, button: View) {
+        if (container.indexOfChild(button) == container.childCount - 1) return
+        (button.parent as? ViewGroup)?.removeView(button)
+        container.addView(button)
     }
 
     private fun attachNavContainer(container: View) {

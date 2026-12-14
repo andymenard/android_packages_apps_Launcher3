@@ -410,6 +410,13 @@ public class TaskbarManagerImpl {
                         v -> onSettingChanged(v, TaskbarActivityContext::isPhoneHubSetting));
         cleanupTasks.addCloseable(getTaskbarUiThread(), phoneHubSafeCloseable);
 
+        // The hide button comes and goes with its switch.
+        var hideButtonSafeCloseable = settingsCache
+                .getListenableRef(TaskbarActivityContext.URI_PC_HIDE_BUTTON)
+                .forEach(getTaskbarUiThread(),
+                        v -> onSettingChanged(v, TaskbarActivityContext::isHideButtonSetting));
+        cleanupTasks.addCloseable(getTaskbarUiThread(), hideButtonSafeCloseable);
+
         // The taskbar's size (Settings > System > Taskbar) is read when the taskbar is made.
         ContentObserver barSizeObserver = new ContentObserver(getTaskbarUiThread().getHandler()) {
             @Override
