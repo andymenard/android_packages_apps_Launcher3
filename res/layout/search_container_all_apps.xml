@@ -13,6 +13,8 @@
      See the License for the specific language governing permissions and
      limitations under the License.
 -->
+<!-- The pill has no focused state, so a view focused outside touch mode (opened or typed with the
+     keyboard) would also draw the theme's square focus highlight over it: it is turned off. -->
 <com.android.launcher3.allapps.search.AppsSearchContainerLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@id/search_container_all_apps"
@@ -22,6 +24,7 @@
     android:layout_gravity="top|center_horizontal"
     android:layout_marginTop="8dp"
     android:background="@drawable/bg_all_apps_searchbox"
+    android:defaultFocusHighlightEnabled="false"
     android:focusableInTouchMode="true"
     android:gravity="center_vertical"
     android:hint="@string/all_apps_search_bar_hint"
