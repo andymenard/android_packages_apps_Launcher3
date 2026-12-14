@@ -61,7 +61,11 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
 
     private final Handler mHandler;
     private final int mMaxBlurRadius;
-    private final Consumer<Boolean> mWindowBlurListener = blursEnabled -> invalidate();
+    private final Consumer<Boolean> mWindowBlurListener = blursEnabled -> {
+        // Window blurs came back or went away: give the window its radius again.
+        this.mAppliedBlurRadius = -1;
+        invalidate();
+    };
 
     private TaskbarAllAppsContainerView mAppsView;
 
@@ -78,6 +82,8 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
     };
     private float mShiftRange;
     private int mBlurRadius;
+    // The window blur radius last given to the overlay window; -1 before the first frame.
+    private int mAppliedBlurRadius = -1;
     private @Nullable Runnable mShowOnFullyAttachedToWindowRunnable;
 
     // Initialized in init.
@@ -263,7 +269,12 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
         // to pass extra bottom offset to background scrim to fill the bottom gap during predictive
         // back swipe.
         mAppsView.drawOnScrimWithBottomOffset(canvas, getBottomOffsetPx());
-        mActivityContext.getOverlayController().setBackgroundBlurRadius(mBlurRadius);
+        // A transaction for the window's blur only when its radius changes, not on every frame
+        // (the floating panel keeps it at 0 and blurs only behind itself).
+        if (mBlurRadius != mAppliedBlurRadius) {
+            mAppliedBlurRadius = mBlurRadius;
+            mActivityContext.getOverlayController().setBackgroundBlurRadius(mBlurRadius);
+        }
         super.dispatchDraw(canvas);
     }
 
@@ -275,6 +286,7 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
         if (isFloatingPanel()) {
             // The floating panel fades in while it slides up a short distance.
             setAlpha(1 - shift);
+            mAppsView.updateSheetBlurAlpha();
             invalidateOutline();
         }
     }

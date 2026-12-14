@@ -115,27 +115,57 @@ public class TaskbarAllAppsContainerView extends
     }
 
     /**
-     * The floating panel blurs only the screen behind it (#248), and fades with the panel. A blur
-     * region goes away on a frame that does not draw it.
+     * The floating panel's blur region is made as soon as the panel is in its window, before its
+     * first frame. A blur region only reaches the screen from the frame after the one that made it
+     * or showed it, so one made while drawing (as before) left the first frames of the panel
+     * without its blur: a flat, unblurred flash as the Start menu opened.
      */
     @Override
-    protected void drawFloatingSheetBlur(Canvas canvas, RectF bounds, float[] radii) {
-        if (mSheetBlur == null) {
-            ViewRootImpl root = getViewRootImpl();
-            if (root == null) {
-                return;
-            }
-            mSheetBlur = root.createBackgroundBlurDrawable();
-            mSheetBlur.setBlurRadius(PcBar.glassBlurRadiusPx(getContext()));
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        ensureSheetBlur();
+    }
+
+    private @Nullable BackgroundBlurDrawable ensureSheetBlur() {
+        if (mSheetBlur != null || !isFloatingSheet() || !isBackgroundBlurEnabled()) {
+            return mSheetBlur;
         }
-        // Path radii go clockwise from the top left; the drawable takes TL, TR, BL, BR.
-        mSheetBlur.setCornerRadius(radii[0], radii[2], radii[6], radii[4]);
+        ViewRootImpl root = getViewRootImpl();
+        if (root == null) {
+            return null;
+        }
+        mSheetBlur = root.createBackgroundBlurDrawable();
+        mSheetBlur.setBlurRadius(PcBar.glassBlurRadiusPx(getContext()));
+        updateSheetBlurAlpha();
+        return mSheetBlur;
+    }
+
+    /**
+     * The panel's alpha changed (it fades in and out): the blur follows it now, out of the draw,
+     * so the blur region is shown or hidden on the same frame as the panel.
+     */
+    void updateSheetBlurAlpha() {
+        if (mSheetBlur == null) {
+            return;
+        }
         View parent = (View) getParent();
         float alpha = getAlpha() * (parent != null ? parent.getAlpha() : 1f);
         mSheetBlur.setAlpha(Math.round(alpha * 255));
-        mSheetBlur.setBounds(Math.round(bounds.left), Math.round(bounds.top),
+    }
+
+    /** The floating panel blurs only the screen behind it (#248), and fades with the panel. */
+    @Override
+    protected void drawFloatingSheetBlur(Canvas canvas, RectF bounds, float[] radii) {
+        BackgroundBlurDrawable blur = ensureSheetBlur();
+        if (blur == null) {
+            return;
+        }
+        // Path radii go clockwise from the top left; the drawable takes TL, TR, BL, BR.
+        blur.setCornerRadius(radii[0], radii[2], radii[6], radii[4]);
+        updateSheetBlurAlpha();
+        blur.setBounds(Math.round(bounds.left), Math.round(bounds.top),
                 Math.round(bounds.right), Math.round(bounds.bottom));
-        mSheetBlur.draw(canvas);
+        blur.draw(canvas);
     }
 
     @Override
