@@ -605,7 +605,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
     private int getContentHeightBeforePcGap() {
         if (mActivity.isAutoHide()) {
-            // Auto hide (Settings.Secure pc_bar_autohide): the taskbar draws over the apps.
+            // Auto hide (Settings.Secure pc_taskbar_autohide): the taskbar draws over the apps.
             return 0;
         }
         boolean isTransient = mActivity.isTransientTaskbar();

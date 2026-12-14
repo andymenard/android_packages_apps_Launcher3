@@ -24,9 +24,9 @@ import com.android.launcher3.taskbar.TaskbarActivityContext
 /**
  * The button that hides a PC's taskbar, last of the bar's buttons, while Settings.Secure
  * pc_bar_hide_button is on (the taskbar is made again when it changes). It reuses the auto hide of
- * the bars (Settings.Secure pc_bar_autohide): a click turns it on, and the taskbar goes down to
- * its strip at the screen's bottom edge. The pointer reaching the edge brings the taskbar back,
- * and then the same button turns auto hide off again to keep it shown.
+ * the taskbar (Settings.Secure pc_taskbar_autohide), not the top bar's: a click turns it on, and
+ * the taskbar goes down to its strip at the screen's bottom edge. The pointer reaching the edge
+ * brings the taskbar back, and then the same button turns auto hide off again to keep it shown.
  */
 class PcHideButton(
     private val context: TaskbarActivityContext,
@@ -45,7 +45,7 @@ class PcHideButton(
     }
 
     companion object {
-        private const val AUTOHIDE = "pc_bar_autohide"
+        private const val AUTOHIDE = "pc_taskbar_autohide"
 
         @JvmStatic
         fun glyphOf(context: TaskbarActivityContext): Int =

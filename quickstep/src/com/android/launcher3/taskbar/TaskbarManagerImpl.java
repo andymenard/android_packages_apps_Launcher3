@@ -360,7 +360,7 @@ public class TaskbarManagerImpl {
         cleanupTasks.addCloseable(getTaskbarUiThread(), singleBarSafeCloseable);
 
         var autoHideSafeCloseable = settingsCache
-                .getListenableRef(TaskbarActivityContext.URI_PC_BAR_AUTOHIDE)
+                .getListenableRef(TaskbarActivityContext.URI_PC_TASKBAR_AUTOHIDE)
                 .forEach(getTaskbarUiThread(),
                         v -> onSettingChanged(v, TaskbarActivityContext::isAutoHide));
         cleanupTasks.addCloseable(getTaskbarUiThread(), autoHideSafeCloseable);

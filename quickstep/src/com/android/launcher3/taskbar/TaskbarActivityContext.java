@@ -244,8 +244,11 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     private static final String IME_DRAWS_IME_NAV_BAR_RES_NAME = "config_imeDrawsImeNavBar";
 
     static final Uri URI_PC_SINGLE_BAR = Secure.getUriFor("pc_single_bar");
-    /** Auto hide of the PC's bars: the taskbar shows when the pointer reaches the screen edge. */
-    static final Uri URI_PC_BAR_AUTOHIDE = Secure.getUriFor("pc_bar_autohide");
+    /**
+     * Auto hide of the PC's taskbar: it shows when the pointer reaches the screen edge. SystemUI's
+     * PcBarSettings keeps the name, and its own setting for the top bar (pc_top_bar_autohide).
+     */
+    static final Uri URI_PC_TASKBAR_AUTOHIDE = Secure.getUriFor("pc_taskbar_autohide");
     // Settings.System, read by SystemUI: 1 while the taskbar is shown over the apps (auto hide).
     private static final String PC_BAR_REVEALED = "pc_bar_revealed";
     private static final float AUTOHIDE_EDGE_DP = 4f;
@@ -261,7 +264,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     static final Uri URI_PC_NAV_BUTTONS_START = Secure.getUriFor("pc_nav_buttons_start");
     /** CapivaConnect's main switch: its button in a PC's taskbar opens the phone panel. */
     static final Uri URI_CAPIVA_CONNECT = Secure.getUriFor("capiva_connect_enabled");
-    /** The taskbar's hide button, next to Back, Home and Overview: it toggles pc_bar_autohide. */
+    /** The hide button, next to Back, Home and Overview: it toggles pc_taskbar_autohide. */
     static final Uri URI_PC_HIDE_BUTTON = Secure.getUriFor("pc_bar_hide_button");
     private static final Uri URI_USER_SETUP_COMPLETE = Secure.getUriFor(Secure.USER_SETUP_COMPLETE);
     private static final Uri URI_NAV_BAR_KIDS_MODE = Secure.getUriFor(Secure.NAV_BAR_KIDS_MODE);
@@ -415,7 +418,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         SettingsCache settingsCache = SettingsCache.INSTANCE.get(this);
         mIsUserSetupComplete = settingsCache.getValue(URI_USER_SETUP_COMPLETE);
         mIsSingleBar = settingsCache.getValue(URI_PC_SINGLE_BAR);
-        mIsAutoHide = isPrimaryDisplay && settingsCache.getValue(URI_PC_BAR_AUTOHIDE);
+        mIsAutoHide = isPrimaryDisplay && settingsCache.getValue(URI_PC_TASKBAR_AUTOHIDE);
         mIsClassicBar = mIsSingleBar && settingsCache.getValue(URI_PC_CLASSIC_BAR);
         mIsBarDockSetting = settingsCache.getValue(URI_PC_BAR_DOCK);
         mIsBarFloatingSetting = settingsCache.getValue(URI_PC_BAR_FLOATING);
@@ -2649,16 +2652,13 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         });
     }
 
-    /**
-     * Whether a PC's single bar layout is on (Settings.Secure pc_single_bar): the 3 navigation
-     * buttons at the left end of the taskbar, SystemUI's status bar contents at its right end.
-     */
+    /** Whether the taskbar auto hides (Settings.Secure pc_taskbar_autohide), as read when made. */
     public boolean isAutoHide() {
         return mIsAutoHide;
     }
 
     /**
-     * Auto hide of the bars (Settings.Secure pc_bar_autohide): the taskbar reserves no space, and
+     * Auto hide of the taskbar (Settings.Secure pc_taskbar_autohide): it reserves no space, and
      * while hidden its window is only a strip at the screen's bottom edge. The pointer reaching it
      * (or a touch on it) shows the taskbar over the apps. It hides when the pointer leaves, or a
      * few seconds after a touch, unless something of the taskbar is open.
