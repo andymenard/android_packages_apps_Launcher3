@@ -1510,7 +1510,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 boolean needMoreSpaceForNav = layoutRtl
                         ? navSpaceNeeded > (iconEnd - spaceNeeded)
                         : iconEnd > (right - navSpaceNeeded);
-                if (needMoreSpaceForNav) {
+                // The classic layout starts at the edge on purpose: it never shifts its icons
+                // toward the edge for the status area, which would eat the Start button's room.
+                if (needMoreSpaceForNav && !mActivityContext.isClassicBar()) {
                     // Add offset to account for nav bar when taskbar is centered
                     int offset = layoutRtl
                             ? navSpaceNeeded - (centerAlignIconEnd - spaceNeeded)

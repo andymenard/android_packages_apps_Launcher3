@@ -155,8 +155,17 @@ class PcBar(
     private val cornerRadiusPx = px(16f).toFloat()
     private val paddingPx = px(if (isClassic) 6f else 8f)
 
-    /** Room before the classic layout's Start button, so the screen's edge does not cut it. */
-    val classicStartInsetPx = if (isClassic) paddingPx else 0
+    /**
+     * Room before the classic layout's Start button: its pill starts as far from the left edge as
+     * the last button's glyph (Overview) ends from the right edge, so both ends of the bar breathe
+     * the same. A getter: the buttons' sizes are set further down.
+     */
+    val classicStartInsetPx: Int
+        get() {
+            if (!isClassic) return 0
+            val glyphRoom = paddingPx + (navButtonSizePx - px(NAV_GLYPH_VISIBLE_DP)) / 2
+            return max(paddingPx, glyphRoom - tileMarginPx - appsPillInsetPx)
+        }
 
     private val contextMenu by lazy { PcBarContextMenu(context) }
 
@@ -937,6 +946,9 @@ class PcBar(
         private const val SHADOW_ALPHA = 0.22f
         private const val ATTACH_DURATION_MS = 220L
         private const val START_GLYPH_FILL = 0.81f
+        // The visible width of the buttons' glyphs (ic_pc_bar_overview's square with its stroke,
+        // in its 20 dp box), which the buttons draw unscaled in the middle of their tiles.
+        private const val NAV_GLYPH_VISIBLE_DP = 11.5f
 
         // Material state layers: on surface at 8% under the pointer, 12% while pressed.
         private const val MATERIAL_HOVER_ALPHA = 0x14
