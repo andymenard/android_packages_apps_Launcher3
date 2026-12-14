@@ -15,6 +15,10 @@
 -->
 <!-- The app drawer as an App Library: apps grouped by category, as cards or as tiles. -->
 <resources>
+    <!-- Title over the Settings pages the All Apps search found, under the apps. [CHAR LIMIT=30] -->
+    <string name="all_apps_search_settings">Settings</string>
+    <!-- Title over the files and folders the All Apps search found, under the apps. [CHAR LIMIT=30] -->
+    <string name="all_apps_search_files">Files</string>
     <!-- Segment of the switch at the top of the app drawer: shows the apps as a card of icons per category. [CHAR LIMIT=16] -->
     <string name="all_apps_library_mode_categories">Categories</string>
     <!-- Segment of the switch at the top of the app drawer: shows the apps as a tile per category. [CHAR LIMIT=16] -->

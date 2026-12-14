@@ -122,13 +122,19 @@ object DesktopFileActions {
     @JvmStatic
     fun showInFiles(activityContext: ActivityContext, view: View, file: HomeScreenFile?) {
         val folder = Environment.getExternalStorageDirectory().resolve(HOME_SCREEN_FOLDER_RELATIVE_PATH)
+        activityContext.startActivitySafely(view, buildShowInFilesIntent(folder.path, file?.displayName), null)
+    }
+
+    /** Opens the folder at [path] in the Files app, with the item named [select] selected when given. */
+    @JvmStatic
+    fun buildShowInFilesIntent(path: String, select: String?): Intent {
         val intent =
             Intent(Intent.ACTION_MAIN)
                 .setComponent(FILES_APP)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra(FILES_EXTRA_PATH, folder.path)
-        file?.let { intent.putExtra(FILES_EXTRA_SELECT, it.displayName) }
-        activityContext.startActivitySafely(view, intent, null)
+                .putExtra(FILES_EXTRA_PATH, path)
+        select?.let { intent.putExtra(FILES_EXTRA_SELECT, it) }
+        return intent
     }
 
     @JvmStatic

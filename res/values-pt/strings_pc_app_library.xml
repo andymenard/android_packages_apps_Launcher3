@@ -14,6 +14,8 @@
      limitations under the License.
 -->
 <resources>
+    <string name="all_apps_search_settings">Configurações</string>
+    <string name="all_apps_search_files">Arquivos</string>
     <string name="all_apps_library_mode_categories">Categorias</string>
     <string name="all_apps_library_mode_tiles">Blocos</string>
     <string name="all_apps_library_mode_alphabetical">A–Z</string>

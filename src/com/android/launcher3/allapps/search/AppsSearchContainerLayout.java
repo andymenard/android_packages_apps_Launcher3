@@ -141,7 +141,8 @@ public class AppsSearchContainerLayout extends ExtendedEditText
     public void initializeSearch(ActivityAllAppsContainerView<?> appsView) {
         mAppsView = appsView;
         mSearchBarController.initialize(
-                new DefaultAppSearchAlgorithm(getContext(), mLauncher.getUiExecutor(), true),
+                new DefaultAppSearchAlgorithm(getContext(), mLauncher.getUiExecutor(), true,
+                        /* searchMore= */ true),
                 this, mLauncher, this);
     }
 

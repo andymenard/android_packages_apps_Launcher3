@@ -14,6 +14,8 @@
      limitations under the License.
 -->
 <resources>
+    <string name="all_apps_search_settings">Impostazioni</string>
+    <string name="all_apps_search_files">File</string>
     <string name="all_apps_library_mode_categories">Categorie</string>
     <string name="all_apps_library_mode_tiles">Riquadri</string>
     <string name="all_apps_library_mode_alphabetical">A–Z</string>

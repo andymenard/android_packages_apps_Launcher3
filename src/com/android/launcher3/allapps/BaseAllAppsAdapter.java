@@ -75,7 +75,11 @@ public abstract class BaseAllAppsAdapter
     public static final int VIEW_TYPE_PC_LIBRARY_TILES = (1 << 12) | VIEW_TYPE_ALL_APPS_DIVIDER;
     public static final int VIEW_TYPE_PC_LIBRARY_HINT = (1 << 13) | VIEW_TYPE_ALL_APPS_DIVIDER;
     public static final int VIEW_TYPE_PC_LIBRARY_FOLDER = (1 << 14) | VIEW_TYPE_ICON;
-    public static final int NEXT_ID = 15;
+    // The search's results besides the apps (DefaultSearchAdapterProvider): a title over each
+    // kind and a row per Settings page or file. They carry the divider bit: each takes a row.
+    public static final int VIEW_TYPE_PC_SEARCH_HEADER = (1 << 15) | VIEW_TYPE_ALL_APPS_DIVIDER;
+    public static final int VIEW_TYPE_PC_SEARCH_RESULT = (1 << 16) | VIEW_TYPE_ALL_APPS_DIVIDER;
+    public static final int NEXT_ID = 17;
 
     // Common view type masks
     public static final int VIEW_TYPE_MASK_DIVIDER = VIEW_TYPE_ALL_APPS_DIVIDER;
