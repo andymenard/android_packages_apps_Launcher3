@@ -720,7 +720,11 @@ public class TaskbarLauncherStateController {
             animatorSet.play(taskbarVisibility);
         }
 
-        float backgroundAlpha = isInLauncher && isTaskbarAlignedWithHotseat() ? 0 : 1;
+        // A PC's bar has no background of its own over Overview either, as over the desktop: the
+        // bar drawn there is the faint full width strip behind the taskbar (#205).
+        boolean hidesBarBackground = isInLauncher && (isTaskbarAlignedWithHotseat()
+                || (isInOverview && mControllers.taskbarActivityContext.getPcBar() != null));
+        float backgroundAlpha = hidesBarBackground ? 0 : 1;
         AnimatedFloat taskbarBgOffset =
                 mControllers.taskbarDragLayerController.getTaskbarBackgroundOffsetForHome();
         boolean showTaskbarInLauncher =
