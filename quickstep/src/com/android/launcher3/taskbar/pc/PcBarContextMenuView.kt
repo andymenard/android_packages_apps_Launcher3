@@ -51,6 +51,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     private val cornerRadius = Themes.getDialogCornerRadius(context)
     private val minPaddingFromScreenEdge =
         resources.getDimension(R.dimen.taskbar_pinning_popup_menu_min_padding_from_screen_edge)
+    private val gapPx = resources.getDimensionPixelSize(R.dimen.pc_bar_popup_gap)
     private var anchor: View? = null
     private var pointerX = 0f
     private var blur: BackgroundBlurDrawable? = null
@@ -60,8 +61,12 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     override fun isOfType(type: Int): Boolean = type and TYPE_TASKBAR_PINNING_POPUP != 0
 
+    /** The bar itself (not the taskbar's whole view, which also holds the gap under a floating bar). */
     override fun getTargetObjectLocation(outPos: Rect) {
-        anchor?.let { popupContainer.getDescendantRectRelativeToSelf(it, outPos) }
+        val anchor = anchor ?: return
+        popupContainer.getDescendantRectRelativeToSelf(anchor, outPos)
+        val pcBar = taskbarContext.pcBar ?: return
+        outPos.top = outPos.bottom - pcBar.bottomGapPx - pcBar.barHeightPx
     }
 
     override fun onControllerInterceptTouchEvent(ev: MotionEvent?): Boolean {
@@ -103,10 +108,11 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         mArrow.visibility = INVISIBLE
     }
 
-    override fun getExtraVerticalOffset(): Int =
-        (taskbarContext.deviceProfile.taskbarProfile.height -
-            taskbarContext.deviceProfile.taskbarProfile.iconSize) / 2 +
-            resources.getDimensionPixelSize(R.dimen.taskbar_pinning_popup_menu_vertical_margin)
+    /**
+     * The popup keeps the arrow's room under it: take it back, so the menu sits [gapPx] above the
+     * bar like the bar's other popups (the media popup), at every taskbar size.
+     */
+    override fun getExtraVerticalOffset(): Int = gapPx - mArrowHeight - mArrowOffsetVertical
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
