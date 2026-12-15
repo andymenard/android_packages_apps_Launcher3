@@ -1448,6 +1448,10 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         if (location == mBubbleBarTargetLocation) return;
         cancelExistingNavBarAnimation();
         mBubbleBarTargetLocation = location;
+        if (mContext.getPcBar() != null) {
+            // A PC's buttons stay in the bar: the bubble bar moves above it, not beside them.
+            return;
+        }
         int finalX = getNavBarTranslationX(location);
         Animator teleportAnimator = BarsLocationAnimatorHelper
                 .getTeleportAnimatorForNavButtons(location, mNavButtonContainer, finalX);

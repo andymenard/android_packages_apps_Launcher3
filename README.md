@@ -126,6 +126,16 @@ The arrow keys move the focus between the windows of the desk, as in a grid
 desk; past the last window Left and Right go on to the next card. Enter opens the focused window and
 Delete closes it, the focus moving to the window beside it.
 
+## Bubbles
+
+The **Bubble** item of an app's menu (home, All Apps, taskbar; turned on by vendor/pc/ui's flag values,
+#357) opens the app as a bubble. In AOSP the bubble bar shares the taskbar's row beside the 3 buttons;
+a PC's bar has no free room there (buttons, apps and status from edge to edge), so the bubble bar sits
+just above the bar in every layout, on home as in apps (`PcBar.bubbleBarBottomPx`,
+`PersistentBubbleStashController`), and the shell opens the expanded bubble above it. The bar's
+buttons and apps do not move for it. With auto hide it shows and hides with the bar, and the bar stays
+shown while a bubble is open or the pointer is over the bubble bar.
+
 ## Linux apps
 
 The Linux apps of the containers (PcTerminal and PcWayland, `packages/apps/PcWayland`) show as apps of

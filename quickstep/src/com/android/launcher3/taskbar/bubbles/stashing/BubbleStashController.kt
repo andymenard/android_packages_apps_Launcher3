@@ -43,6 +43,13 @@ interface BubbleStashController {
 
         /** Provides taskbar height in pixels. */
         fun getTaskbarHeight(): Int
+
+        /**
+         * Space in pixels between the screen's bottom and the bubble bar when it sits above the
+         * taskbar instead of in its row (a PC's bar, which has no free room beside its buttons,
+         * apps and status), 0 to align it with the taskbar.
+         */
+        fun getBubbleBarBottomAboveTaskbar(): Int = 0
     }
 
     /** Execute passed action only after controllers are initiated. */

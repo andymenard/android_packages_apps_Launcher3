@@ -199,15 +199,22 @@ public class TaskbarViewCallbacks {
      * reserve space for the bubble bar when transitioning taskbar view into overflow.
      */
     public float getBubbleBarMaxCollapsedWidthIfVisible() {
+        if (mActivity.getPcBar() != null) {
+            // A PC's bubble bar sits above the bar, not in its row (PcBar.bubbleBarBottomPx).
+            return 0f;
+        }
         return mControllers.bubbleControllers
                 .filter(c -> !c.bubbleBarViewController.isHiddenForNoBubbles())
                 .map(c -> c.bubbleBarViewController.getCollapsedWidthWithMaxVisibleBubbles())
                 .orElse(0f);
     }
 
-    /** Returns true if bubble bar controllers are present. */
+    /**
+     * Returns true if bubble bar controllers are present and the bubble bar shares the taskbar's
+     * row, so the icons make room for it. A PC's bubble bar sits above the bar.
+     */
     public boolean isBubbleBarEnabled() {
-        return mControllers.bubbleControllers.isPresent();
+        return mControllers.bubbleControllers.isPresent() && mActivity.getPcBar() == null;
     }
 
     /** Returns on click listener for the taskbar overflow view. */

@@ -109,8 +109,13 @@ class PersistentBubbleStashController(
     override val isStashingAllowed: Boolean
         get() = allowStashing
 
+    /** Bubble bar bottom above the taskbar (a PC's bar), 0 when it shares the taskbar's row. */
+    private val bubbleBarBottomAboveTaskbar: Int
+        get() = taskbarHotseatDimensionsProvider.getBubbleBarBottomAboveTaskbar()
+
     override val bubbleBarTranslationYForTaskbar: Float
         get() {
+            if (bubbleBarBottomAboveTaskbar > 0) return -bubbleBarBottomAboveTaskbar.toFloat()
             val taskbarBottomMargin = taskbarHotseatDimensionsProvider.getTaskbarBottomSpace()
             val bubbleBarHeight: Float = bubbleBarViewController.bubbleBarCollapsedHeight
             val taskbarHeight = taskbarHotseatDimensionsProvider.getTaskbarHeight()
@@ -119,12 +124,18 @@ class PersistentBubbleStashController(
 
     private val stashedBubbleBarTranslationY: Float
         get() {
+            // Above the bar it leaves with the bar, out of the screen.
+            if (bubbleBarBottomAboveTaskbar > 0) {
+                return bubbleBarViewController.bubbleBarCollapsedHeight
+            }
             return bubbleBarTranslationYForTaskbar +
                 taskbarHotseatDimensionsProvider.getTaskbarHeight()
         }
 
     override val bubbleBarTranslationYForHotseat: Float
         get() {
+            // The bar is shown over home too: the bubble bar stays above it, not in the hotseat.
+            if (bubbleBarBottomAboveTaskbar > 0) return bubbleBarTranslationYForTaskbar
             val bubbleBarHeight = bubbleBarViewController.bubbleBarCollapsedHeight
             return -bubbleBarVerticalCenterForHome + bubbleBarHeight / 2
         }

@@ -142,6 +142,15 @@ class PcBar(
         get() = barHeightPx + maxGapPx
 
     /**
+     * Where the bubble bar's bottom sits, from the screen's bottom: above the bar and its largest
+     * gap. In AOSP it shares the taskbar's row beside the buttons, but the bar has no free room
+     * (buttons, apps and status from edge to edge), so there it covered Back, Home and Overview
+     * (#357). The shell opens the expanded bubble above it.
+     */
+    val bubbleBarBottomPx: Int
+        get() = taskbarHeightPx + px(8f)
+
+    /**
      * What the apps are told to leave out of the taskbar's height: the gap, at all times while the
      * bar attaches. The shell's maximize bounds and its test for a maximized window both come from
      * these insets: reporting the gap only while attached made a maximized window stop being

@@ -808,6 +808,11 @@ public class BubbleBarViewController {
         if (!hasBubbles() && !isAnimatingNewBubble()) return 0;
         int bubbleBarTopOnHome = (int) (mBubbleStashController.getBubbleBarVerticalCenterForHome()
                 + mBarView.getBubbleBarCollapsedHeight() / 2 + mBarView.getArrowHeight());
+        if (mActivity.getPcBar() != null) {
+            // Above a PC's bar, on home as in apps: the window grows to hold it there.
+            bubbleBarTopOnHome = (int) (-mBubbleStashController.getBubbleBarTranslationYForTaskbar()
+                    + mBarView.getBubbleBarCollapsedHeight() + mBarView.getArrowHeight());
+        }
         if (isAnimatingNewBubble()) {
             if (mTaskbarStashController.isInApp() && mBubbleStashController.getHasHandleView()) {
                 // when animating a bubble in an app, the bubble bar will be higher than its
