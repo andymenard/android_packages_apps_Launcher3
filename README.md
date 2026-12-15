@@ -59,6 +59,11 @@ while it fades in and goes back the same way as it closes, over 300 ms on the no
 curve (`TaskbarAllAppsSlideInView`), like the PC's other panels at the bars (SystemUI's
 `PcPanelMotion`, PcClipboard's `PanelMotion`). Change them together.
 
+While it moves, its apps are drawn once into a hardware layer that each frame only moves and fades,
+and the panel fades without an offscreen copy of itself (`hasOverlappingRendering` is false), so the
+frosted menu opens as smoothly as SystemUI's frosted panels (#370). The blur radius stays fixed; only
+the blur region's alpha follows the fade.
+
 ## Three finger swipe up on the desktop
 
 With the desktop showing (an active desk on the display), a three finger swipe up on the touchpad
