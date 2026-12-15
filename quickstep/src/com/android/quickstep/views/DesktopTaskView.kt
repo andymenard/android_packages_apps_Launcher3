@@ -34,6 +34,7 @@ import android.view.ContextThemeWrapper
 import android.view.Display.INVALID_DISPLAY
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -44,8 +45,10 @@ import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import com.android.internal.jank.Cuj.CUJ_LAUNCHER_APP_LAUNCH_FROM_RECENTS
+import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.R
 import com.android.launcher3.dagger.ActivityContextComponent
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.IGNORE
 import com.android.launcher3.statehandlers.DesktopVisibilityController
 import com.android.launcher3.statehandlers.DesktopVisibilityController.Companion.INACTIVE_DESK_ID
 import com.android.launcher3.testing.TestLogging
@@ -58,11 +61,14 @@ import com.android.launcher3.util.TransformingTouchDelegate
 import com.android.launcher3.util.ViewPool
 import com.android.launcher3.util.rects.lerpRect
 import com.android.launcher3.util.rects.set
+import com.android.launcher3.views.OptionsPopupView
+import com.android.launcher3.views.OptionsPopupView.OptionItem
 import com.android.quickstep.BaseContainerInterface
 import com.android.quickstep.DesktopFullscreenDrawParams
 import com.android.quickstep.FullscreenDrawParams
 import com.android.quickstep.RemoteTargetGluer.RemoteTargetHandle
 import com.android.quickstep.TaskOverlayFactory
+import com.android.quickstep.TaskShortcutFactory
 import com.android.quickstep.ViewUtils.addAccessibleChildToList
 import com.android.quickstep.recents.domain.model.TaskLayoutConfig.DesktopLayoutConfig
 import com.android.quickstep.recents.domain.model.TaskLayoutState.DesktopTaskLayoutState
@@ -129,8 +135,19 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
     private var draggedContainer: TaskContainer? = null
     private val dragRestTranslation = PointF()
 
-    private val windowDragListener =
-        WindowDragListener(::onWindowDragStart, ::onWindowDragMove, ::onWindowDragEnd)
+    /** Each window has its own, so that two fingers on two windows do not mix their gestures. */
+    private fun createWindowDragListener() =
+        WindowDragListener(
+            ::onWindowDragStart,
+            ::onWindowDragMove,
+            ::onWindowDragEnd,
+            ::onWindowLongPress,
+            ::onWindowSwipeStart,
+            ::onWindowSwipeMove,
+            ::onWindowSwipeEnd,
+        )
+    private var swipedContainer: TaskContainer? = null
+    private val swipeRestTranslation = PointF()
 
     /**
      * Controls the gradual transition from the default positions to the organized non-overlapping
@@ -228,6 +245,8 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         val otherDesks =
             desks.withIndex().filter { it.value.deskId != deskId }.map { it.value.deskId to it.index + 1 }
         if (otherDesks.isEmpty()) return false
+        // The window's menu, opened by the long press that started the drag, makes way.
+        closeWindowMenu()
         deskDropStrip.setDesks(otherDesks)
         deskDropStrip.show(true)
         draggedContainer = container
@@ -257,6 +276,150 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         }
         recentsView?.moveTaskToDesk(container, targetDeskId) {}
     }
+
+    /** A window swiped up follows the finger, and closes when let go far or fast enough. */
+    private fun onWindowSwipeStart(window: View): Boolean {
+        val container = taskContainers.firstOrNull { it.taskContentView === window } ?: return false
+        if (!window.isFocusable || swipedContainer != null) return false
+        swipedContainer = container
+        swipeRestTranslation.set(window.translationX, window.translationY)
+        window.animate().cancel()
+        return true
+    }
+
+    private fun onWindowSwipeMove(window: View, dy: Float) {
+        if (swipedContainer?.taskContentView !== window) return
+        // Up it follows the finger; down it barely moves, as there is nothing to do that way.
+        val offset = if (dy < 0) dy else dy * SWIPE_DOWN_RESISTANCE
+        window.translationY = swipeRestTranslation.y + offset
+        window.alpha = 1f - (getSwipeProgress(window, offset) * SWIPE_FADE).coerceIn(0f, SWIPE_FADE)
+    }
+
+    private fun onWindowSwipeEnd(window: View, dy: Float, velocityY: Float, isCancelled: Boolean) {
+        val container = swipedContainer ?: return
+        swipedContainer = null
+        val flingVelocity = resources.displayMetrics.density * SWIPE_FLING_VELOCITY_DP
+        val isClosing =
+            !isCancelled &&
+                dy < 0 &&
+                (getSwipeProgress(window, dy) >= 1f || velocityY < -flingVelocity)
+        if (!isClosing) {
+            window
+                .animate()
+                .translationY(swipeRestTranslation.y)
+                .alpha(1f)
+                .setDuration(SWIPE_SETTLE_DURATION_MS)
+                .withEndAction { positionTaskWindows() }
+            return
+        }
+        // Off the top of the screen, then the window closes as with its close button.
+        val windowBottom = window.top + window.height * window.scaleY + swipeRestTranslation.y
+        window
+            .animate()
+            .translationY(swipeRestTranslation.y - windowBottom)
+            .alpha(0f)
+            .setDuration(SWIPE_SETTLE_DURATION_MS)
+            .withEndAction { closeWindow(container) }
+    }
+
+    /** How far the window is swiped up, 1 at the distance that closes it when let go. */
+    private fun getSwipeProgress(window: View, offset: Float): Float {
+        val closeDistance =
+            maxOf(
+                window.height * window.scaleY * SWIPE_CLOSE_FRACTION,
+                resources.getDimension(R.dimen.task_dismiss_detach_threshold),
+            )
+        return -offset / closeDistance
+    }
+
+    /** Closes the window of [container], if it is still on this desk. */
+    private fun closeWindow(container: TaskContainer) {
+        if (container !in taskContainers) return
+        val window = container.taskContentView
+        if (window.hasFocus()) {
+            // Keep the keyboard on the desk, so Delete can close the next window too.
+            moveFocusOffClosingWindow(window)
+        }
+        recentsView?.dismissTask(container.task.key.id, /* removeTask= */ true)
+    }
+
+    /** A long press of a finger, or a right click, opens the window's menu where it was. */
+    private fun onWindowLongPress(window: View, rawX: Float, rawY: Float) {
+        val container = taskContainers.firstOrNull { it.taskContentView === window } ?: return
+        val dragLayer = this.container.dragLayer
+        val dragLayerLocation = IntArray(2)
+        dragLayer.getLocationOnScreen(dragLayerLocation)
+        val x = rawX - dragLayerLocation[0]
+        val y = rawY - dragLayerLocation[1]
+        showWindowMenu(container, RectF(x, y, x, y))
+    }
+
+    /**
+     * Opens the menu of the focused window (the Menu key, or Shift+F10), at its center.
+     * Returns false when no window of this desk has the keyboard focus.
+     */
+    fun showFocusedWindowMenu(focused: View): Boolean {
+        val window = findFocusedWindow(focused) ?: return false
+        val container = taskContainers.firstOrNull { it.taskContentView === window } ?: return false
+        val bounds = Rect()
+        this.container.dragLayer.getDescendantRectRelativeToSelf(window, bounds)
+        val x = bounds.exactCenterX()
+        val y = bounds.exactCenterY()
+        val menu = showWindowMenu(container, RectF(x, y, x, y)) ?: return false
+        // The keyboard goes into the menu: the arrows pick an item, Enter runs it.
+        menu.post { menu.requestFocus() }
+        return true
+    }
+
+    /** The window's own menu: App info, Screenshot when the window has one, and Close. */
+    private fun showWindowMenu(container: TaskContainer, anchor: RectF): View? {
+        val recentsView = recentsView ?: return null
+        if (!container.taskContentView.isFocusable || recentsView.isSplitSelectionActive) {
+            return null
+        }
+        closeWindowMenu()
+        val activityContext = this.container
+        val shortcuts =
+            listOf(TaskShortcutFactory.APP_INFO, TaskShortcutFactory.SCREENSHOT).flatMap {
+                it.getShortcuts(activityContext, container).orEmpty()
+            }
+        val items =
+            shortcuts.map { shortcut ->
+                OptionItem(context, shortcut.labelResId, shortcut.iconResId, IGNORE) { view ->
+                    shortcut.onClick(view)
+                    true
+                }
+            } +
+                OptionItem(
+                    context,
+                    R.string.header_close_icon_description,
+                    R.drawable.ic_remove_task_option,
+                    IGNORE,
+                ) {
+                    closeWindow(container)
+                    true
+                }
+        OptionsPopupView.showNoReturn(activityContext, anchor, items, /* shouldAddArrow= */ false)
+        return AbstractFloatingView.getTopOpenViewWithType(
+            activityContext,
+            AbstractFloatingView.TYPE_OPTIONS_POPUP,
+        )
+    }
+
+    private fun closeWindowMenu() {
+        AbstractFloatingView.closeOpenViews(
+            container,
+            /* animate= */ true,
+            AbstractFloatingView.TYPE_OPTIONS_POPUP,
+        )
+    }
+
+    /** Whether [ev] is over one of the windows shown on this desk, which take their own swipes. */
+    fun isEventOverWindow(ev: MotionEvent): Boolean =
+        taskContainers.any {
+            it.taskContentView.isFocusable &&
+                container.dragLayer.isEventOverView(it.taskContentView, ev)
+        }
 
     /**
      * Add desktop beside the desk's Clear all, instead of the one beside the first card, which a
@@ -522,7 +685,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                 contentView.addView(taskContentView, backgroundViewIndex + 1)
                 val snapshotView = taskContentView.findViewById<TaskThumbnailView>(R.id.snapshot)
                 taskContentView.setOnClickListener { launchWindow(task) }
-                taskContentView.setOnTouchListener(windowDragListener)
+                taskContentView.setOnTouchListener(createWindowDragListener())
                 // Desktop tasks should have their own accessibility nodes so specific
                 // actions can be performed on them.
                 taskContentView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -557,6 +720,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         taskContainers.forEach { removeAndRecycleThumbnailView(it) }
         remoteTargetHandles = null
         taskIdReorderToFront = null
+        swipedContainer = null
     }
 
     @SuppressLint("RtlHardcoded")
@@ -933,6 +1097,13 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         private val TEMP_TO_RECTF = RectF()
         private val TASK_REMOVE_PROGRESS: FloatProperty<DesktopTaskView> =
             KFloatProperty(DesktopTaskView::taskRemoveProgress)
+
+        // A window swiped up closes when let go past this share of its height, or flung up.
+        private const val SWIPE_CLOSE_FRACTION = 0.5f
+        private const val SWIPE_FLING_VELOCITY_DP = 1000f
+        private const val SWIPE_DOWN_RESISTANCE = 0.2f
+        private const val SWIPE_FADE = 0.5f
+        private const val SWIPE_SETTLE_DURATION_MS = 200L
 
         private val CLOSING_WINDOW_FOCUS_ORDER =
             listOf(View.FOCUS_RIGHT, View.FOCUS_LEFT, View.FOCUS_DOWN, View.FOCUS_UP)

@@ -1029,6 +1029,16 @@ constructor(
             (isOnlyCard && desktopTaskView.isWindowFocused(focused))
     }
 
+    /**
+     * The Menu key, or Shift+F10, opens the menu of the focused window of a desk, as a long press
+     * or a right click does. Returns false when no window has the keyboard focus.
+     */
+    fun showDesktopWindowMenu(): Boolean {
+        val focused = recentsView.findFocus() ?: return false
+        val desktopTaskView = findParentTaskView(focused) as? DesktopTaskView ?: return false
+        return desktopTaskView.showFocusedWindowMenu(focused)
+    }
+
     fun onDeleteKeyPressed() {
         taskViews.forEach { taskView ->
             if (taskView.isFocused) {

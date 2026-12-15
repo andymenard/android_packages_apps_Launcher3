@@ -99,6 +99,18 @@ finger and move (`WindowDragListener`). While it is lifted, the other desks show
 and Shell activates it (`RecentsView.moveTaskToDesk`, `IDesktopMode.moveTaskToDesk`). Dropped anywhere else,
 or on its own desk, it goes back. A plain click still opens the window.
 
+Each window closes on its own, as the cards did (#357): swipe it up with a finger and let go past half its
+height, or fling it, and it flies off and closes; let go before that and it goes back
+(`DesktopTaskView.onWindowSwipeEnd`). The swipe on a window is the window's, not the desk's: the card
+dismiss controller leaves it alone (`TaskViewDismissTouchController`, `DesktopTaskView.isEventOverWindow`),
+so it never closes the whole desk; a swipe on the desk's empty background behaves as before. A long press
+with a finger, a right click of the mouse or touchpad, or the Menu key (or Shift+F10) on a focused window
+opens the window's menu where it was pressed: App info, Screenshot when the window has one, and Close
+(`DesktopTaskView.showWindowMenu`, the launcher's options popup). After a long press, moving the finger
+on closes the menu and drags the window to another desk, as above. With a mouse or touchpad the close button
+shows at the window's top right corner while the pointer is over it, and Clear all at the top right closes
+every window.
+
 The arrow keys move the focus between the windows of the desk, as in a grid
 (`DesktopTaskView.moveWindowFocus`); Down, or any arrow when the desk is the only card, enters the
 desk; past the last window Left and Right go on to the next card. Enter opens the focused window and

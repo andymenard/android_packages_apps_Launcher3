@@ -3617,6 +3617,16 @@ public abstract class RecentsView<
             case KeyEvent.KEYCODE_FORWARD_DEL:
                 mUtils.onDeleteKeyPressed();
                 return true;
+            case KeyEvent.KEYCODE_MENU:
+                if (mUtils.showDesktopWindowMenu()) {
+                    return true;
+                }
+                break;
+            case KeyEvent.KEYCODE_F10:
+                if (event.isShiftPressed() && mUtils.showDesktopWindowMenu()) {
+                    return true;
+                }
+                break;
             case KeyEvent.KEYCODE_NUMPAD_DOT:
                 if (event.isAltPressed()) {
                     // Numpad DEL pressed while holding Alt.

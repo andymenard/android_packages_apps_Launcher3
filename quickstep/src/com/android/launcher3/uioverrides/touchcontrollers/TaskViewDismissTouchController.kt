@@ -47,6 +47,7 @@ import com.android.mechanics.spec.MotionSpec
 import com.android.mechanics.spring.SpringParameters
 import com.android.mechanics.view.DistanceGestureContext
 import com.android.mechanics.view.ViewMotionValue
+import com.android.quickstep.views.DesktopTaskView
 import com.android.quickstep.views.RecentsDismissUtils
 import com.android.quickstep.views.RecentsView
 import com.android.quickstep.views.RecentsView.RECENTS_SCALE_PROPERTY
@@ -197,6 +198,13 @@ class TaskViewDismissTouchController<CONTAINER, T : BaseState<T>>(
                     }
                     tempTaskThumbnailBounds.contains(ev.x.toInt(), ev.y.toInt())
                 }
+        if (taskBeingDragged is DesktopTaskView && taskBeingDragged.isEventOverWindow(ev)) {
+            // The desk fills the screen in Overview: a swipe on one of its windows closes that
+            // window (DesktopTaskView), not the whole desk.
+            debugLog(TAG, "Not intercepting touch, over a window of the desk.")
+            this.taskBeingDragged = null
+            return false
+        }
         this.taskBeingDragged = taskBeingDragged
         if (taskBeingDragged == null) {
             debugLog(TAG, "Not intercepting touch, null dragged task.")
