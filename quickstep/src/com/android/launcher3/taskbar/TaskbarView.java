@@ -116,6 +116,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     // The number of icons always present in the taskbar, including the All Apps button and the
     // divider.
     private static final int NUM_ALWAYS_VISIBLE_TASKBAR_ICONS = 2;
+    // A PC's bar keeps room beside its pinned apps for the apps button, the running apps' line and
+    // one running app (or their overflow button, which takes over from two of them).
+    private static final int PC_ICONS_BESIDE_PINNED_APPS = 3;
     private static final Rect sTmpRect = new Rect();
     private final int mUnpinnedHitRectBuffer;
     private final int mPinnedHitRectBuffer;
@@ -306,6 +309,12 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         applyClassicStartAlign();
         DeviceProfile deviceProfile = mActivityContext.getDeviceProfile();
         int availableWidth = deviceProfile.getDeviceProperties().getWidthPx();
+        PcBar pcBar = mActivityContext.getPcBar();
+        if (pcBar != null) {
+            int maxIcons = calculatePcMaxNumIcons(pcBar, availableWidth);
+            return Math.min(maxIcons,
+                    mMaxNumIconsLimitForTest > 0 ? mMaxNumIconsLimitForTest : maxIcons);
+        }
         int defaultEdgeMargin = getResources().getDimensionPixelSize(
                 deviceProfile.inv.inlineNavButtonsEndSpacing);
         int spaceForBubbleBar =
@@ -321,10 +330,6 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 mShouldTryStartAlign ? 0 : deviceProfile.getHotseatProfile().getBarEndOffset());
         // Classic layout: the status area sits between the icons and the buttons.
         availableWidth -= mActivityContext.getClassicStatusWidthPx();
-        PcBar pcBar = mActivityContext.getPcBar();
-        if (pcBar != null) {
-            availableWidth -= pcBar.getClassicStartInsetPx();
-        }
 
         // The space taken by an item icon used during layout.
         int iconSize = 2 * mItemMarginLeftRight + mIconTouchSize;
@@ -352,6 +357,33 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     }
 
     /**
+     * A PC's bar: how many icons fit in the room its buttons and status area leave them (PcBar), the
+     * apps button and the running apps' line counted as one icon each, as above. The bubble bar
+     * sits above a PC's bar, not beside its icons.
+     */
+    private int calculatePcMaxNumIcons(PcBar pcBar, int barWidthPx) {
+        int iconSize = 2 * mItemMarginLeftRight + mIconTouchSize;
+        int room = pcBar.getIconsRoomPx(barWidthPx)
+                - mAllAppsButtonContainer.getSpaceNeeded() - 2 * mItemMarginLeftRight;
+        int additionalIcons = 1;
+        if (mTaskbarDividerContainer != null) {
+            room -= mTaskbarDividerContainer.getSpaceNeeded() + 2 * mItemMarginLeftRight;
+            ++additionalIcons;
+        }
+        return Math.max(0, Math.floorDiv(room, iconSize)) + additionalIcons;
+    }
+
+    /**
+     * A PC's bar set to show as many pinned apps as fit (Automatic) shows the pinned apps the icons'
+     * room holds beside the others. Returns whether that changed the number of pinned apps shown.
+     */
+    private boolean updatePcPinnedRoom() {
+        PcBar pcBar = mActivityContext.getPcBar();
+        return pcBar != null
+                && pcBar.setRoomPinnedLimit(mMaxNumIcons - PC_ICONS_BESIDE_PINNED_APPS);
+    }
+
+    /**
      * Whether the taskbar in the state context supports transition to a transient taskbar (e.g.
      * using a popup menu).
      */
@@ -368,8 +400,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     boolean updateMaxNumIcons() {
         int oldMaxNumIcons = mMaxNumIcons;
         mMaxNumIcons = calculateMaxNumIcons();
-        return oldMaxNumIcons != mMaxNumIcons
-                && (mIdealNumIcons > oldMaxNumIcons || mIdealNumIcons > mMaxNumIcons);
+        boolean isPinnedRoomChanged = updatePcPinnedRoom();
+        return isPinnedRoomChanged || (oldMaxNumIcons != mMaxNumIcons
+                && (mIdealNumIcons > oldMaxNumIcons || mIdealNumIcons > mMaxNumIcons));
     }
 
     /**
@@ -466,6 +499,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         }
 
         mMaxNumIcons = calculateMaxNumIcons();
+        updatePcPinnedRoom();
 
         mDragDelegate = new PinnedAppsDragHelper(getContext(), this, mIconTouchSize) {
             @Nullable

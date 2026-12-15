@@ -49,10 +49,11 @@ class TaskbarSpecsEvaluator(
                 taskbarIconSize.size.toFloat(),
             )
 
+    // A PC's bar shows the pinned apps the user chose, or as many as fit, then the overflow folder.
     val numShownHotseatIcons
         get() =
             if (TaskbarPopupController.canPinAppsOverflow())
-                taskbarActivityContext.deviceProfile.inv.numShownHotseatIcons
+                pcBar?.pinnedLimit ?: taskbarActivityContext.deviceProfile.inv.numShownHotseatIcons
             else taskbarActivityContext.deviceProfile.hotseatProfile.numShownIcons
 
     val maxPinnableCount

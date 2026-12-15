@@ -141,6 +141,27 @@ just above the bar in every layout, on home as in apps (`PcBar.bubbleBarBottomPx
 buttons and apps do not move for it. With auto hide it shows and hides with the bar, and the bar stays
 shown while a bubble is open or the pointer is over the bubble bar.
 
+## Pinned apps on the taskbar
+
+A PC's taskbar shows up to 10 pinned apps by default, the last place being a folder with the rest
+(the pinned apps' overflow button, `TaskbarOverflowView`). Settings > System > Taskbar > Pinned apps on
+the taskbar picks 10, 15, 20 or Automatic (Settings.Secure `pc_taskbar_pinned_limit`: 10 when unset,
+0 for Automatic, read by `PcBar.pinnedLimit` through `TaskbarSpecsEvaluator.numShownHotseatIcons`).
+The bar follows a change at once (`TaskbarManagerImpl` observes the key). Up to 24 apps can be pinned
+(the desktop grid's `numExtendedHotseatIcons`).
+
+Automatic shows as many pinned apps as fit in the bar's room, leaving room for the Start button, the
+running apps' line and one running app (or the running apps' overflow button). The room is the bar's
+width less its other parts (`PcBar.getIconsRoomPx`): the buttons (Back, Home, Overview, CapivaConnect's
+and the hide button, as laid out); the status area where the launcher knows its width (the classic
+layout and the single bar's dock, SystemUI's `pc_status_width_px`); the classic layout's room before
+Start. The two bars and the single bar center the icons, so the side with more taken counts twice; a
+dock centers the icons, buttons and status together. The single bar's status area makes way for the
+icons itself (its media chip shrinks). The same room sets when the running apps go into their overflow
+button (`TaskbarView.calculatePcMaxNumIcons`), and both are counted again when the buttons or the
+status area change width. A fixed 15 or 20 is the user's choice and can reach the other parts on a
+narrow screen.
+
 ## Linux apps
 
 The Linux apps of the containers (PcTerminal and PcWayland, `packages/apps/PcWayland`) show as apps of

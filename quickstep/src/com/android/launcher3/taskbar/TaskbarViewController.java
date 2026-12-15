@@ -368,6 +368,16 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     }
 
     /**
+     * A PC's bar: the buttons beside the icons changed width. Count again how many icons fit, and
+     * show the pinned and running apps that do (PcBar#getIconsRoomPx).
+     */
+    public void onPcBarRoomChanged() {
+        if (mTaskbarView.updateMaxNumIcons()) {
+            commitRunningAppsToUI();
+        }
+    }
+
+    /**
      * Called whenever a new ui controller is set.
      */
     public void onUiControllerChanged() {

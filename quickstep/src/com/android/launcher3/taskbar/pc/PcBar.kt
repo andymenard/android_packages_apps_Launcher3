@@ -34,6 +34,7 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.database.ContentObserver
+import android.net.Uri
 import android.os.RemoteException
 import android.provider.Settings
 import android.util.Log
@@ -159,8 +160,11 @@ class PcBar(
     val insetsReductionPx: Int
         get() = if (attachesWhenMaximized) maxGapPx else 0
 
+    // The floating single bar's room from the screen's sides, while it floats.
+    private val maxSideInsetPx = if (mode == PcBarMode.SINGLE && isFloating) px(10f) else 0
+
     private val sideInsetPx: Int
-        get() = if (mode == PcBarMode.SINGLE) (px(10f) * gapProgress).roundToInt() else 0
+        get() = (maxSideInsetPx * gapProgress).roundToInt()
     private val cornerRadiusPx = px(16f).toFloat()
     private val paddingPx = px(if (isClassic) 6f else 8f)
 
@@ -341,6 +345,86 @@ class PcBar(
     private var taskbarView: View? = null
     private var navContainer: View? = null
     private var lastNavWidth = 0
+    private var lastNavRoomPx = -1
+
+    // ---- Pinned apps ----
+
+    // Settings.Secure pc_taskbar_pinned_limit, and the count that fits for Automatic.
+    private var pinnedLimitSetting = readPinnedLimit(context)
+    private var roomPinnedLimit = DEFAULT_PINNED_LIMIT
+
+    /**
+     * How many pinned apps the bar shows, the overflow folder that holds the rest included: the
+     * user's choice ([PINNED_LIMIT]), or as many as fit in the bar's room for Automatic. It was 10
+     * before it was a setting (#357), the desktop grid's numHotseatIcons.
+     */
+    val pinnedLimit: Int
+        get() = if (pinnedLimitSetting == PINNED_LIMIT_AUTO) roomPinnedLimit else pinnedLimitSetting
+
+    /** Reads [PINNED_LIMIT] again; true when the bar now shows another number of pinned apps. */
+    fun onPinnedLimitSettingChanged(): Boolean {
+        val old = pinnedLimit
+        pinnedLimitSetting = readPinnedLimit(context)
+        return pinnedLimit != old
+    }
+
+    /**
+     * The taskbar counted room for [count] pinned apps (TaskbarView); true when Automatic now shows
+     * another number of them. One at least: the folder alone.
+     */
+    fun setRoomPinnedLimit(count: Int): Boolean {
+        val old = pinnedLimit
+        roomPinnedLimit = max(1, count)
+        return pinnedLimit != old
+    }
+
+    /**
+     * Width the taskbar's icons can take on a bar [barWidthPx] wide, the apps button and the line
+     * before the running apps included, without reaching the bar's other parts: the buttons (Back,
+     * Home, Overview, CapivaConnect's and the hide button) and SystemUI's status area where it
+     * shares the row and the launcher knows its width (the classic layout, the single bar's dock).
+     * - A dock centers the icons, the buttons and the status together, a gap and a line between
+     *   them, and keeps its padding inside the screen.
+     * - The classic layout starts the icons after the Start button's room, the status and the
+     *   buttons at the other end.
+     * - The two bars and the single bar center the icons on the screen: the side with more taken
+     *   counts on both sides. The single bar's status area makes way for the icons itself (its
+     *   media chip shrinks, QuickActionChipsContainer).
+     */
+    fun getIconsRoomPx(barWidthPx: Int): Int {
+        val nav = navRoomPx()
+        val status = context.classicStatusWidthPx
+        val room =
+            when {
+                mode.isDock ->
+                    barWidthPx - groupWidth(nav) - groupWidth(statusWidthPx) - paddingPx * 4
+                isClassic -> barWidthPx - classicStartInsetPx - partRoom(nav + status)
+                else -> barWidthPx - 2 * max(partRoom(nav), partRoom(status))
+            }
+        return max(0, room)
+    }
+
+    // A part at the bar's end: its room from the screen's side, the part and a gap before the icons.
+    private fun partRoom(width: Int): Int =
+        if (width > 0) maxSideInsetPx + paddingPx + width + paddingPx else 0
+
+    /**
+     * The buttons' width for [getIconsRoomPx]: as laid out, or before their first layout what their
+     * sizes ask (see [styleNavButtons]). Hidden for a moment or not, so the count stays put.
+     */
+    private fun navRoomPx(): Int {
+        val container = navContainer as? ViewGroup ?: return 0
+        if (!context.hasNavButtons()) return 0
+        if (container.width > 0) return container.width
+        var width = container.paddingStart + container.paddingEnd
+        for (i in 0 until container.childCount) {
+            val child = container.getChildAt(i)
+            if (child.visibility == View.GONE) continue
+            val params = child.layoutParams as? ViewGroup.MarginLayoutParams ?: continue
+            width += max(0, params.width) + params.marginStart + params.marginEnd
+        }
+        return width
+    }
 
     /** CapivaConnect's button ([PcPhoneButton]), first of the buttons, when the taskbar has it. */
     var phoneButton: View? = null
@@ -657,6 +741,17 @@ class PcBar(
             if (mode.isDock && width != lastNavWidth) {
                 lastNavWidth = width
                 taskbarView?.requestLayout()
+            }
+            // The icons' room follows the buttons' width (Automatic pinned apps, the running apps'
+            // overflow): counted again after this layout pass, which must not add or remove views.
+            val room = navRoomPx()
+            if (room != lastNavRoomPx) {
+                lastNavRoomPx = room
+                container.post {
+                    if (!context.isDestroyed) {
+                        context.controllers.taskbarViewController.onPcBarRoomChanged()
+                    }
+                }
             }
         }
     }
@@ -1023,6 +1118,27 @@ class PcBar(
          * Transparency and blur (pc_ui_blur), Reduce blur effects and battery saver.
          */
         private fun Context.isPcGlassEnabled(): Boolean = WindowBlurState.getInstance(this).value
+
+        /**
+         * Settings.Secure, Settings > System > Taskbar: how many pinned apps the bar shows before
+         * the rest go into the overflow folder, 10 when unset, or [PINNED_LIMIT_AUTO] for as many
+         * as fit ([pinnedLimit]). Settings' PcTaskbarPinnedLimitPreferenceController offers 10, 15,
+         * 20 and Automatic: change both together.
+         */
+        const val PINNED_LIMIT = "pc_taskbar_pinned_limit"
+        const val PINNED_LIMIT_AUTO = 0
+        const val DEFAULT_PINNED_LIMIT = 10
+
+        @JvmField val PINNED_LIMIT_URI: Uri = Settings.Secure.getUriFor(PINNED_LIMIT)
+
+        /**
+         * The setting of the user this launcher runs as (not USER_CURRENT, see [PcBarSize.read]).
+         * A value below Automatic is taken as unset.
+         */
+        @JvmStatic
+        fun readPinnedLimit(context: Context): Int =
+            Settings.Secure.getInt(context.contentResolver, PINNED_LIMIT, DEFAULT_PINNED_LIMIT)
+                .takeIf { it >= PINNED_LIMIT_AUTO } ?: DEFAULT_PINNED_LIMIT
 
         /**
          * Settings.System, written by the shell: 1 while the focused window of the display is

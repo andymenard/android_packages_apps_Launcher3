@@ -2840,6 +2840,17 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         mControllers.taskbarViewController.onClassicStatusWidthChanged();
     }
 
+    /**
+     * Settings.Secure pc_taskbar_pinned_limit changed (Settings > System > Taskbar): the pinned apps
+     * fill the bar up to the new number, the rest going into the overflow folder.
+     */
+    public void onPinnedLimitChanged() {
+        if (mPcBar == null || !mPcBar.onPinnedLimitSettingChanged()) {
+            return;
+        }
+        mControllers.taskbarViewController.commitRunningAppsToUI();
+    }
+
     static int readClassicStatusWidthPx(Context context) {
         return Secure.getInt(context.getContentResolver(), "pc_status_width_px", 0);
     }
