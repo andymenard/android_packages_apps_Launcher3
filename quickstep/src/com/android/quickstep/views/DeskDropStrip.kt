@@ -82,6 +82,17 @@ class DeskDropStrip(context: Context) : LinearLayout(context) {
     fun findDeskAt(rawX: Float, rawY: Float): Int =
         chips.entries.firstOrNull { (_, chip) -> isOver(chip, rawX, rawY) }?.key ?: INACTIVE_DESK_ID
 
+    /**
+     * Whether the screen point is in the strip's row, around its chips: a window let go there
+     * missed a chip, and goes back instead of closing.
+     */
+    fun isInRow(rawY: Float): Boolean {
+        if (!isVisible) return false
+        val location = IntArray(2)
+        getLocationOnScreen(location)
+        return rawY <= location[1] + height * 2f
+    }
+
     /** Outlines the chip of [deskId], which the dragged window is over. */
     fun highlight(deskId: Int) = chips.forEach { (id, chip) -> chip.isActivated = id == deskId }
 

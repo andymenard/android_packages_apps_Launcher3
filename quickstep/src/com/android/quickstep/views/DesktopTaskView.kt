@@ -237,20 +237,26 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         addView(deskDropStrip, dropStripParams)
     }
 
-    /** Lifts the window, and shows the other desks to drop it on. False when there is none. */
+    /**
+     * Lifts the window to follow the pointer, and shows the other desks, if any, to drop it on.
+     * Dragged up far or fast enough, it closes when let go (as a finger swipe does).
+     */
     private fun onWindowDragStart(window: View): Boolean {
         val recentsView = recentsView ?: return false
         val container = taskContainers.firstOrNull { it.taskContentView === window } ?: return false
+        if (!window.isFocusable || swipedContainer != null) return false
         val desks = recentsView.desktopTaskViews
         val otherDesks =
             desks.withIndex().filter { it.value.deskId != deskId }.map { it.value.deskId to it.index + 1 }
-        if (otherDesks.isEmpty()) return false
         // The window's menu, opened by the long press that started the drag, makes way.
         closeWindowMenu()
-        deskDropStrip.setDesks(otherDesks)
-        deskDropStrip.show(true)
+        if (otherDesks.isNotEmpty()) {
+            deskDropStrip.setDesks(otherDesks)
+            deskDropStrip.show(true)
+        }
         draggedContainer = container
         dragRestTranslation.set(window.translationX, window.translationY)
+        window.animate().cancel()
         window.translationZ = resources.getDimension(R.dimen.overview_desk_margin)
         return true
     }
@@ -259,28 +265,48 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         if (draggedContainer == null) return
         window.translationX = dragRestTranslation.x + dx
         window.translationY = dragRestTranslation.y + dy
+        window.alpha = getDismissAlpha(window, dy)
         deskDropStrip.highlight(deskDropStrip.findDeskAt(rawX, rawY))
     }
 
-    private fun onWindowDragEnd(window: View, rawX: Float, rawY: Float, isDropped: Boolean) {
+    private fun onWindowDragEnd(
+        window: View,
+        rawX: Float,
+        rawY: Float,
+        dy: Float,
+        velocityY: Float,
+        isDropped: Boolean,
+    ) {
         val container = draggedContainer ?: return
         draggedContainer = null
         val targetDeskId = if (isDropped) deskDropStrip.findDeskAt(rawX, rawY) else INACTIVE_DESK_ID
+        // Let go by a desk's chip, the window missed it: it goes back rather than closing.
+        val isByDeskChips = deskDropStrip.isInRow(rawY)
         deskDropStrip.highlight(INACTIVE_DESK_ID)
         deskDropStrip.show(false)
         window.translationZ = 0f
-        // Dropped on the desk the window is on, or on no desk: the window goes back.
-        if (targetDeskId == INACTIVE_DESK_ID || targetDeskId == deskId) {
-            positionTaskWindows()
+        if (targetDeskId != INACTIVE_DESK_ID && targetDeskId != deskId) {
+            recentsView?.moveTaskToDesk(container, targetDeskId) {}
             return
         }
-        recentsView?.moveTaskToDesk(container, targetDeskId) {}
+        val isClosing = isDropped && !isByDeskChips && isDismissGesture(window, dy, velocityY)
+        if (isClosing) {
+            animateWindowAway(window, container, dragRestTranslation.y)
+            return
+        }
+        window
+            .animate()
+            .translationX(dragRestTranslation.x)
+            .translationY(dragRestTranslation.y)
+            .alpha(1f)
+            .setDuration(SWIPE_SETTLE_DURATION_MS)
+            .withEndAction { positionTaskWindows() }
     }
 
     /** A window swiped up follows the finger, and closes when let go far or fast enough. */
     private fun onWindowSwipeStart(window: View): Boolean {
         val container = taskContainers.firstOrNull { it.taskContentView === window } ?: return false
-        if (!window.isFocusable || swipedContainer != null) return false
+        if (!window.isFocusable || swipedContainer != null || draggedContainer != null) return false
         swipedContainer = container
         swipeRestTranslation.set(window.translationX, window.translationY)
         window.animate().cancel()
@@ -292,18 +318,13 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         // Up it follows the finger; down it barely moves, as there is nothing to do that way.
         val offset = if (dy < 0) dy else dy * SWIPE_DOWN_RESISTANCE
         window.translationY = swipeRestTranslation.y + offset
-        window.alpha = 1f - (getSwipeProgress(window, offset) * SWIPE_FADE).coerceIn(0f, SWIPE_FADE)
+        window.alpha = getDismissAlpha(window, offset)
     }
 
     private fun onWindowSwipeEnd(window: View, dy: Float, velocityY: Float, isCancelled: Boolean) {
         val container = swipedContainer ?: return
         swipedContainer = null
-        val flingVelocity = resources.displayMetrics.density * SWIPE_FLING_VELOCITY_DP
-        val isClosing =
-            !isCancelled &&
-                dy < 0 &&
-                (getSwipeProgress(window, dy) >= 1f || velocityY < -flingVelocity)
-        if (!isClosing) {
+        if (isCancelled || !isDismissGesture(window, dy, velocityY)) {
             window
                 .animate()
                 .translationY(swipeRestTranslation.y)
@@ -312,11 +333,25 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                 .withEndAction { positionTaskWindows() }
             return
         }
-        // Off the top of the screen, then the window closes as with its close button.
-        val windowBottom = window.top + window.height * window.scaleY + swipeRestTranslation.y
+        animateWindowAway(window, container, swipeRestTranslation.y)
+    }
+
+    /** Up past half the window's height, or flung up: the same for a finger, mouse or touchpad. */
+    private fun isDismissGesture(window: View, dy: Float, velocityY: Float): Boolean {
+        val flingVelocity = resources.displayMetrics.density * SWIPE_FLING_VELOCITY_DP
+        return dy < 0 && (getSwipeProgress(window, dy) >= 1f || velocityY < -flingVelocity)
+    }
+
+    /** The window fades a little as it goes up toward closing. */
+    private fun getDismissAlpha(window: View, dy: Float) =
+        1f - (getSwipeProgress(window, dy) * SWIPE_FADE).coerceIn(0f, SWIPE_FADE)
+
+    /** Off the top of the screen, then the window closes as with its close button. */
+    private fun animateWindowAway(window: View, container: TaskContainer, restTranslationY: Float) {
+        val windowBottom = window.top + window.height * window.scaleY + restTranslationY
         window
             .animate()
-            .translationY(swipeRestTranslation.y - windowBottom)
+            .translationY(restTranslationY - windowBottom)
             .alpha(0f)
             .setDuration(SWIPE_SETTLE_DURATION_MS)
             .withEndAction { closeWindow(container) }
@@ -721,6 +756,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
         remoteTargetHandles = null
         taskIdReorderToFront = null
         swipedContainer = null
+        draggedContainer = null
     }
 
     @SuppressLint("RtlHardcoded")

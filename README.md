@@ -101,7 +101,10 @@ or on its own desk, it goes back. A plain click still opens the window.
 
 Each window closes on its own, as the cards did (#357): swipe it up with a finger and let go past half its
 height, or fling it, and it flies off and closes; let go before that and it goes back
-(`DesktopTaskView.onWindowSwipeEnd`). The swipe on a window is the window's, not the desk's: the card
+(`DesktopTaskView.onWindowSwipeEnd`). With a mouse or touchpad, holding the button and dragging the
+window does the same: the window follows the pointer, and let go up past half its height, or flung up, it
+closes; let go on another desk's chip it moves there; let go by the chips (missed) or anywhere else it goes
+back (`DesktopTaskView.onWindowDragEnd`). The swipe on a window is the window's, not the desk's: the card
 dismiss controller leaves it alone (`TaskViewDismissTouchController`, `DesktopTaskView.isEventOverWindow`),
 so it never closes the whole desk; a swipe on the desk's empty background behaves as before. A long press
 with a finger, a right click of the mouse or touchpad, or the Menu key (or Shift+F10) on a focused window
