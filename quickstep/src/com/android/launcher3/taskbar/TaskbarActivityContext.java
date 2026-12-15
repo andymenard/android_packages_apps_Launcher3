@@ -262,7 +262,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     static final Uri URI_PC_BAR_ATTACH = Secure.getUriFor("pc_bar_attach_maximized");
     /** The two bars: Back, Home and Overview at the taskbar's start instead of its end (#249). */
     static final Uri URI_PC_NAV_BUTTONS_START = Secure.getUriFor("pc_nav_buttons_start");
-    /** CapivaConnect's main switch: its button in a PC's taskbar opens the phone panel. */
+    /** CapivaConnect's main switch, on when unset: its taskbar button opens the phone panel. */
     static final Uri URI_CAPIVA_CONNECT = Secure.getUriFor("capiva_connect_enabled");
     /** The hide button, next to Back, Home and Overview: it toggles pc_taskbar_autohide. */
     static final Uri URI_PC_HIDE_BUTTON = Secure.getUriFor("pc_bar_hide_button");

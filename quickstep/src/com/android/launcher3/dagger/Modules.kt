@@ -238,6 +238,14 @@ object StaticObjectModule {
     @Named("SETTINGS_ENABLED_BY_DEFAULT")
     fun provideBarFloatingDefault(): Set<Uri> = setOf(Settings.Secure.getUriFor("pc_bar_floating"))
 
+    // CapivaConnect's main switch (Settings.Secure capiva_connect_enabled) is on when unset, as in
+    // CapivaConnect, SystemUI's phone panel and Settings: the taskbar shows its button then too.
+    @Provides
+    @ElementsIntoSet
+    @Named("SETTINGS_ENABLED_BY_DEFAULT")
+    fun provideCapivaConnectDefault(): Set<Uri> =
+        setOf(Settings.Secure.getUriFor("capiva_connect_enabled"))
+
     @Provides
     @JvmStatic
     @LauncherAppSingleton
