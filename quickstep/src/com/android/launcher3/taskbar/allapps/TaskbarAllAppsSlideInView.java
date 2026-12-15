@@ -18,6 +18,7 @@ package com.android.launcher3.taskbar.allapps;
 import static android.os.Trace.TRACE_TAG_APP;
 
 import static com.android.app.animation.Interpolators.EMPHASIZED;
+import static com.android.app.animation.Interpolators.FAST_OUT_SLOW_IN;
 import static com.android.launcher3.Utilities.shouldReduceWorkspaceBlurUsage;
 import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 
@@ -58,6 +59,14 @@ import java.util.function.Consumer;
 public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverlayContext>
         implements Insettable, DeviceProfile.OnDeviceProfileChangeListener {
     private static final String TAG = "TaskbarAllAppsSlideInView";
+
+    /**
+     * The desktop's floating panel opens and closes like the PC's other panels at the bars
+     * (SystemUI's PcPanelMotion, PcClipboard's PanelMotion): 300 ms on the notification shade's
+     * curve, rising taskbar_all_apps_sheet_slide_distance out of the taskbar while it fades in.
+     * Change them together.
+     */
+    private static final int FLOATING_PANEL_DURATION_MS = 300;
 
     private final Handler mHandler;
     private final int mMaxBlurRadius;
@@ -151,7 +160,7 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
         boolean isAnimatingToAllApps = mAllAppsCallbacks.isStateTransitionToAllAppsInProgress();
         if (animate || isAnimatingToAllApps) {
             // For any animation (potentially user-controlled), ensure the listeners are registered.
-            setUpOpenAnimation(mAllAppsCallbacks.getOpenDuration());
+            setUpOpenAnimation(getOpenDuration());
         } else {
             // If we are not animating, we can jump to the end state.
             mAllAppsCallbacks.onAllAppsTransitionEnd(true);
@@ -163,7 +172,7 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
         // If an animation was requested, start it.
         if (animate) {
             Animator animator = mOpenCloseAnimation.getAnimationPlayer();
-            animator.setInterpolator(EMPHASIZED);
+            animator.setInterpolator(getIdleInterpolator());
             animator.addListener(AnimatorListeners.forEndCallback(() -> {
                 if (mIsOpen) {
                     mAllAppsCallbacks.onAllAppsTransitionEnd(true);
@@ -193,7 +202,7 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
         if (mIsOpen) {
             mAllAppsCallbacks.onAllAppsTransitionStart(false);
         }
-        handleClose(animate, mAllAppsCallbacks.getCloseDuration());
+        handleClose(animate, getCloseDuration());
         mTaskbarUiState.setTaskbarAllAppsOpen(false);
     }
 
@@ -205,7 +214,15 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
 
     @Override
     protected Interpolator getIdleInterpolator() {
-        return EMPHASIZED;
+        return isFloatingPanel() ? FAST_OUT_SLOW_IN : EMPHASIZED;
+    }
+
+    private long getOpenDuration() {
+        return isFloatingPanel() ? FLOATING_PANEL_DURATION_MS : mAllAppsCallbacks.getOpenDuration();
+    }
+
+    private long getCloseDuration() {
+        return isFloatingPanel() ? FLOATING_PANEL_DURATION_MS : mAllAppsCallbacks.getCloseDuration();
     }
 
     @Override
