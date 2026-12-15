@@ -305,7 +305,33 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
             setAlpha(1 - shift);
             mAppsView.updateSheetBlurAlpha();
             invalidateOutline();
+            updateContentLayer(shift);
         }
+    }
+
+    /**
+     * While the floating panel moves and fades, its apps are drawn once into a layer that each
+     * frame only moves and fades, instead of the whole list being drawn again every frame (#370).
+     * Its layer goes once the panel is fully open or closed, so the list scrolls and changes as
+     * usual.
+     */
+    private void updateContentLayer(float shift) {
+        int layerType = shift > TRANSLATION_SHIFT_OPENED && shift < TRANSLATION_SHIFT_CLOSED
+                ? LAYER_TYPE_HARDWARE
+                : LAYER_TYPE_NONE;
+        if (mAppsView.getLayerType() != layerType) {
+            mAppsView.setLayerType(layerType, null);
+        }
+    }
+
+    /**
+     * The floating panel fades by drawing its glass and its apps' layer with its alpha, not through
+     * an offscreen copy of the whole panel each frame (#370). That also keeps the shadow out from
+     * under the glass while it fades, as it is once open.
+     */
+    @Override
+    public boolean hasOverlappingRendering() {
+        return !isFloatingPanel();
     }
 
     /** Whether All Apps is the desktop's floating panel above the taskbar. */
