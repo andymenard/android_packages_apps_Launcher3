@@ -31,5 +31,8 @@ class DeviceProfileDimensionsProviderAdapter(
 
     override fun getTaskbarHeight(): Int = taskbarDp().taskbarProfile.height
 
+    override fun getBubbleBarBottomAboveTaskbar(): Int =
+        taskbarActivityContext.pcBar?.bubbleBarBottomPx ?: 0
+
     private fun taskbarDp(): DeviceProfile = taskbarActivityContext.deviceProfile
 }

@@ -2675,8 +2675,10 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             return;
         }
         if (!revealed && (isTaskbarWindowFullscreen()
-                || mControllers.taskbarAutohideSuspendController.isSuspended())) {
-            // A popup, a drag or the app list is open: ask again later.
+                || mControllers.taskbarAutohideSuspendController.isSuspended()
+                || mControllers.bubbleControllers
+                        .map(c -> c.bubbleBarViewController.isExpanded()).orElse(false))) {
+            // A popup, a drag, the app list or a bubble is open: ask again later.
             mAutoHideHandler.removeCallbacks(mAutoHideRunnable);
             mAutoHideHandler.postDelayed(mAutoHideRunnable, AUTOHIDE_TOUCH_DELAY_MS);
             return;
@@ -2684,6 +2686,15 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         mAutoHideRevealed = revealed;
         Settings.System.putInt(getContentResolver(), PC_BAR_REVEALED, revealed ? 1 : 0);
         setTaskbarWindowSize(mLastRequestedNonFullscreenSize);
+    }
+
+    /** Whether the pointer is over the bubble bar, which sits above a PC's bar. */
+    private boolean isOverBubbleBar(MotionEvent ev) {
+        return mControllers.bubbleControllers
+                .map(c -> c.bubbleBarViewController.isBubbleBarVisible()
+                        && c.bubbleBarViewController.getBubbleBarBounds()
+                                .contains((int) ev.getX(), (int) ev.getY()))
+                .orElse(false);
     }
 
     /** Hover events of the taskbar window, from {@link TaskbarDragLayer}. */
@@ -2695,7 +2706,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             case MotionEvent.ACTION_HOVER_ENTER:
             case MotionEvent.ACTION_HOVER_MOVE:
                 if (mPcBar != null
-                        && !mPcBar.isOverBar(ev.getX(), ev.getY(), mDragLayer.getHeight())) {
+                        && !mPcBar.isOverBar(ev.getX(), ev.getY(), mDragLayer.getHeight())
+                        && !isOverBubbleBar(ev)) {
                     // The dock's empty sides: hidden, they do not reveal it; shown, they hide it
                     // like leaving the window, without restarting the wait on every move.
                     if (mAutoHideRevealed
