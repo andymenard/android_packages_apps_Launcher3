@@ -317,6 +317,7 @@ class PcBar(
     private val dividerXs = FloatArray(2)
     private var dividerCount = 0
     private var publishedStatusEnd = Int.MIN_VALUE
+    private var publishedAppsRight = Int.MIN_VALUE
 
     /**
      * Whether the point ([x], [y]) of a window [viewHeight] tall is over the bar. Auto hide counts
@@ -497,6 +498,7 @@ class PcBar(
     fun onIconsLaidOut(view: View, iconsLeft: Int, iconsRight: Int) {
         taskbarView = view
         followAttach()
+        if (mode == PcBarMode.SINGLE) publishAppsRight(view, iconsRight)
         if (!mode.isDock) return
         var count = 0
         val dividerCenter = groupGapPx + dividerSlotPx / 2f
@@ -547,6 +549,23 @@ class PcBar(
         if (endPx == publishedStatusEnd) return
         publishedStatusEnd = endPx
         Settings.System.putInt(context.contentResolver, dockStatusEndKey(context.displayId), endPx)
+    }
+
+    /**
+     * The single bar keeps its apps centered while SystemUI's status area grows from the bar's
+     * right end toward them: SystemUI reads where on the screen the icons end (Settings.System
+     * pc_single_bar_apps_right_px, one per display) and its media chip keeps clear of them.
+     */
+    private fun publishAppsRight(view: View, iconsRight: Int) {
+        val origin = IntArray(2).also(view::getLocationOnScreen)
+        val rightPx = origin[0] + iconsRight
+        if (rightPx == publishedAppsRight) return
+        publishedAppsRight = rightPx
+        Settings.System.putInt(
+            context.contentResolver,
+            singleBarAppsRightKey(context.displayId),
+            rightPx,
+        )
     }
 
     // ---- Navigation buttons ----
@@ -1012,5 +1031,13 @@ class PcBar(
         /** The built-in display keeps the plain key; any other display's key ends with its id. */
         fun dockStatusEndKey(displayId: Int): String =
             if (displayId == Display.DEFAULT_DISPLAY) DOCK_STATUS_END else "${DOCK_STATUS_END}_$displayId"
+
+        /** Settings.System, read by SystemUI: see [publishAppsRight]. */
+        const val SINGLE_BAR_APPS_RIGHT = "pc_single_bar_apps_right_px"
+
+        /** The built-in display keeps the plain key; any other display's key ends with its id. */
+        fun singleBarAppsRightKey(displayId: Int): String =
+            if (displayId == Display.DEFAULT_DISPLAY) SINGLE_BAR_APPS_RIGHT
+            else "${SINGLE_BAR_APPS_RIGHT}_$displayId"
     }
 }
