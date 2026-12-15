@@ -442,8 +442,9 @@
     <dimen name="taskbar_all_apps_sheet_screen_margin">48dp</dimen>
     <!-- Desktop form factor: space between the panel's edges and its search field and apps. -->
     <dimen name="taskbar_all_apps_sheet_inner_padding">16dp</dimen>
-    <!-- Desktop form factor: the panel fades in while it slides up this far. -->
-    <dimen name="taskbar_all_apps_sheet_slide_distance">32dp</dimen>
+    <!-- Desktop form factor: the panel fades in while it rises this far out of the taskbar, as far
+         as the PC's other panels move out of their bar (SystemUI's PcPanelMotion). -->
+    <dimen name="taskbar_all_apps_sheet_slide_distance">48dp</dimen>
     <!-- Desktop form factor: elevation of the panel's shadow over the windows under it. -->
     <dimen name="taskbar_all_apps_sheet_elevation">8dp</dimen>
     <dimen name="taskbar_all_apps_search_button_translation_x_offset_for_expressive_theme">0dp</dimen>

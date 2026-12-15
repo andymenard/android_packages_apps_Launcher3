@@ -52,6 +52,13 @@ button does (`TaskbarDragLayerController`); without a taskbar the launcher's All
 system's bottom gesture height (`PortraitStatesTouchController`). A vertical swipe that starts on the
 empty desktop opens nothing, so icons can still be selected and dragged. Touchpad scrolls are unchanged.
 
+## The Start menu's motion
+
+On a PC the taskbar's All Apps (the Start menu) is a floating panel. It rises 48 dp out of the taskbar
+while it fades in and goes back the same way as it closes, over 300 ms on the notification shade's
+curve (`TaskbarAllAppsSlideInView`), like the PC's other panels at the bars (SystemUI's
+`PcPanelMotion`, PcClipboard's `PanelMotion`). Change them together.
+
 ## Three finger swipe up on the desktop
 
 With the desktop showing (an active desk on the display), a three finger swipe up on the touchpad
