@@ -24,9 +24,10 @@ import kotlin.math.abs
 
 /**
  * Touch handling of a window of Overview:
- * - drag to another desk: a mouse or touchpad button held while the pointer moves, or a finger
- *   held for a long press and then moved;
- * - close: a finger swiping the window up, as the cards of Overview are swiped away;
+ * - drag: a mouse or touchpad button held while the pointer moves, or a finger held for a long
+ *   press and then moved. Dropped on another desk's chip the window moves there; dragged up far or
+ *   fast enough it closes; otherwise it goes back;
+ * - close: a finger swiping the window up, as the cards of Overview are swiped away, or a drag up;
  * - menu: a finger held for a long press (moving it on then drags the window), or a right click.
  *
  * A tap or a click that does not move is left to the window's own click listener, and a finger
@@ -36,7 +37,9 @@ class WindowDragListener(
     /** Returns whether the window can be dragged: false leaves it as it is. */
     private val onDragStart: (View) -> Boolean,
     private val onDragMove: (View, dx: Float, dy: Float, rawX: Float, rawY: Float) -> Unit,
-    private val onDragEnd: (View, rawX: Float, rawY: Float, isDropped: Boolean) -> Unit,
+    /** [velocityY] in pixels per second, negative upwards. */
+    private val onDragEnd:
+        (View, rawX: Float, rawY: Float, dy: Float, velocityY: Float, isDropped: Boolean) -> Unit,
     /** Opens the window's menu at the finger or the pointer, given on the screen. */
     private val onLongPress: (View, rawX: Float, rawY: Float) -> Unit,
     /** Returns whether the window can be swiped away: false leaves it as it is. */
@@ -51,7 +54,7 @@ class WindowDragListener(
     private var isDragging = false
     private var isSwiping = false
     private var isLongPressed = false
-    /** False for a press of another mouse button than the primary one, which opens the menu. */
+    /** False for a right or middle button press, which does not drag. */
     private var isArmed = false
     private var longPress: Runnable? = null
     private var velocityTracker: VelocityTracker? = null
@@ -73,7 +76,11 @@ class WindowDragListener(
         isDragging = false
         isSwiping = false
         isLongPressed = false
-        isArmed = !isMouse(event) || event.isButtonPressed(MotionEvent.BUTTON_PRIMARY)
+        // Any press but a right or middle one drags: some pointers (a touchpad tap, a VM's tablet)
+        // report no button at all for their main press.
+        isArmed =
+            !event.isButtonPressed(MotionEvent.BUTTON_SECONDARY) &&
+                !event.isButtonPressed(MotionEvent.BUTTON_TERTIARY)
         velocityTracker?.recycle()
         velocityTracker = VelocityTracker.obtain().apply { addMovement(event) }
         if (event.isButtonPressed(MotionEvent.BUTTON_SECONDARY)) {
@@ -155,7 +162,7 @@ class WindowDragListener(
         }
         if (isDragging) {
             isDragging = false
-            onDragEnd(view, event.rawX, event.rawY, isDropped)
+            onDragEnd(view, event.rawX, event.rawY, event.rawY - downY, velocityY, isDropped)
             return true
         }
         // A finger lifted after a long press leaves the menu open, and does not open the window.
