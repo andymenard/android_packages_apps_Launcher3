@@ -56,6 +56,7 @@ import com.android.launcher3.icons.cache.CachedObject
 import com.android.launcher3.icons.cache.CachedObjectCachingLogic
 import com.android.launcher3.icons.cache.LauncherActivityCachingLogic
 import com.android.launcher3.logging.FileLog
+import com.android.launcher3.model.LinuxAppInfo
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.IconRequestInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
@@ -213,6 +214,10 @@ constructor(
     /** Updates {@param application} only if a valid entry is found. */
     @Synchronized
     fun updateTitleAndIcon(application: AppInfo) {
+        if (application is LinuxAppInfo) {
+            getLinuxAppIcon(application, application.matchingLookupFlag)
+            return
+        }
         val entry =
             cacheLocked(
                 requireNotNull(application.componentName) { "Component can't be null" },
@@ -239,6 +244,14 @@ constructor(
         // If we already have activity info, no need to use package icon
         getTitleAndIcon(info, lookupFlag.withUsePackageIcon(isAppArchived)) { activityInfo }
     }
+
+    /**
+     * A Linux app in All Apps (#368) shows the icon of its PcWayland shortcut, and keeps the shortcut's
+     * label it got when listed (LinuxApps.reload). Its intent names PcWayland's holder activity, which
+     * the activity lookup would resolve to PcWayland's own label and icon ("Linux apps").
+     */
+    private fun getLinuxAppIcon(info: LinuxAppInfo, lookupFlag: CacheLookupFlag) =
+        getShortcutIcon(info, info.shortcut, lookupFlags = lookupFlag)
 
     /** Fill in [info] with the icon for [si] */
     @JvmOverloads
@@ -340,6 +353,8 @@ constructor(
                     )
                 applyCacheEntry(entry, info)
             }
+        } else if (info is LinuxAppInfo) {
+            getLinuxAppIcon(info, lookupFlag)
         } else if (info.itemType == Favorites.ITEM_TYPE_DEEP_SHORTCUT) {
             val sk = ShortcutKey.fromItemInfo(info)
             val si: ShortcutInfo =

@@ -152,6 +152,10 @@ app entry (`LinuxAppInfo`):
 - started through `LauncherApps.startShortcut` (`ActivityContext.startActivitySafely`, and the
   taskbar's own launch path, where looking up a recent task by package would pick any Linux window);
 - pinned as the shortcut itself (a deep shortcut item, which the model pins in ShortcutManager).
+- its icon, when reloaded later (high-res, themed, icon cache updates), comes again from the shortcut
+  (`IconCache.getTitleAndIcon` and `updateTitleAndIcon`), and its label stays the shortcut's. The
+  activity lookup would give PcWayland's own name and icon, since the entry's intent names a holder
+  activity (#368).
 
 PcWayland's launcher activities only hold the shortcuts (ShortcutManager takes a limited number per
 activity), so `AppFilter` hides them. Shortcuts were chosen over a content provider or a service of
