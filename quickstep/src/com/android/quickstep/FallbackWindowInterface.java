@@ -46,6 +46,7 @@ import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.orientation.RecentsPagedOrientationHandler;
 import com.android.quickstep.util.AnimatorControllerWithResistance;
 import com.android.quickstep.util.ContextInitListener;
+import com.android.quickstep.util.LayoutUtils;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.window.RecentsWindowManager;
 import com.android.quickstep.window.RecentsWindowTracker;
@@ -88,7 +89,8 @@ public final class FallbackWindowInterface extends BaseWindowInterface {
         if (dp.isVerticalBarLayout() && DisplayController.getNavigationMode(context) != NO_BUTTON) {
             return dp.isSeascape() ? outRect.left : (dp.getDeviceProperties().getWidthPx() - outRect.right);
         } else {
-            return dp.getDeviceProperties().getHeightPx() - outRect.bottom;
+            return LayoutUtils.getSwipeUpTrackingDistance(context,
+                    dp.getDeviceProperties().getHeightPx() - outRect.bottom);
         }
     }
 

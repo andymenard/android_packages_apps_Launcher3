@@ -52,17 +52,25 @@ public class LayoutUtils {
         Rect taskSize = new Rect();
         baseContainerInterface.calculateTaskSize(context, dp, taskSize,
                 orientationHandler);
-        int distance = orientationHandler.getDistanceToBottomOfRect(dp, taskSize);
-        if (distance > 0) {
-            return distance;
+        return getSwipeUpTrackingDistance(context,
+                orientationHandler.getDistanceToBottomOfRect(dp, taskSize));
+    }
+
+    /**
+     * The distance a swipe up into Overview is tracked over, given how far the window's bottom
+     * moves to reach its place in Overview; never 0. On a PC the desk in Overview is the whole
+     * screen above the taskbar (BaseContainerInterface#calculateLargeTileSize). When the device
+     * profile counts no taskbar height (transient or no taskbar) the window's bottom does not move
+     * at all, and a length of 0 left the swipe up without progress: a fling then animated the shift
+     * from infinity to 1, which is NaN, and Launcher stayed in its background state with the
+     * recents animation running, so Overview vanished and later swipes did nothing (#351). The
+     * swipe is tracked over the pinned taskbar's height instead, as when it is pinned. Both
+     * Overviews use it: Launcher's and the one of a third party home app (#391).
+     */
+    public static int getSwipeUpTrackingDistance(Context context, int windowBottomDistance) {
+        if (windowBottomDistance > 0) {
+            return windowBottomDistance;
         }
-        // On a PC the desk in Overview is the whole screen above the taskbar
-        // (BaseContainerInterface#calculateLargeTileSize). When the device profile counts no
-        // taskbar height (transient or no taskbar) the window's bottom does not move at all, and a
-        // length of 0 left the swipe up without progress: a fling then animated the shift from
-        // infinity to 1, which is NaN, and Launcher stayed in its background state with the
-        // recents animation running, so Overview vanished and later swipes did nothing (#351).
-        // The swipe is tracked over the pinned taskbar's height instead, as when it is pinned.
         return context.getResources().getDimensionPixelSize(R.dimen.taskbar_size);
     }
 

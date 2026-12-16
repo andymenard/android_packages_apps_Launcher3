@@ -90,7 +90,10 @@ counts no taskbar height (a transient taskbar); then the pinned taskbar's height
 0 made a fling compute its start from infinity, the end animation set NaN, and Launcher stayed in its
 background state with the recents animation running: Overview vanished, the windows did not answer,
 and three finger swipes did nothing until a click on the desk (#351). `AbsSwipeUpHandler` logs one
-`handleNormalGestureEnd` line per swipe with the end target, shift, drag length and fling.
+`handleNormalGestureEnd` line per swipe with the end target, shift, drag length and fling. With a third
+party home app the swipe opens the Overview of `RecentsActivity` (`FallbackActivityInterface`,
+`FallbackWindowInterface`), which computes the same distance and gets the same fallback
+(`LayoutUtils.getSwipeUpTrackingDistance`, #391).
 
 Overview keeps every window of the active desk inside the Desktop card. A freeform window that the
 recents list reports on its own (Shell lists it before the desk knows it) is folded into the desk of
