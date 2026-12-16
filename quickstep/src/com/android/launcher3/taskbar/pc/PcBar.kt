@@ -80,6 +80,7 @@ class PcBar(
     isNavAtStartSetting: Boolean,
     isFloatingSetting: Boolean = true,
     isAttachSetting: Boolean = false,
+    isOpaqueSetting: Boolean = false,
 ) {
 
     private val density = context.resources.displayMetrics.density
@@ -268,6 +269,18 @@ class PcBar(
      * is made, which TaskbarManagerImpl does again when it changes.
      */
     val isGlass: Boolean = context.isPcGlassEnabled()
+
+    /**
+     * Settings.Secure pc_bar_opaque_maximized: the frosted bar turns opaque while the focused
+     * window is maximized ([ATTACHED], written by the shell), as dash-to-panel does, and frosted
+     * again after. Without the frost it is opaque already.
+     */
+    private val opaqueWhenMaximized = isGlass && isOpaqueSetting
+
+    // 0 while the frosted bar is see through, 1 once it is opaque.
+    private var opaqueProgress = if (opaqueWhenMaximized && readAttached()) 1f else 0f
+    private var opaqueTarget = opaqueProgress
+    private var opaqueAnimator: ValueAnimator? = null
 
     // The taskbar's own color, from the wallpaper (light or dark with the theme), or frosted.
     val surfaceColor =
@@ -463,7 +476,10 @@ class PcBar(
         val top = bottom - barHeightPx
         fillPaint.color = surfaceColor
         // Paint.alpha replaces the color's own: the glass tone is see-through, so scale it instead.
-        fillPaint.alpha = Color.alpha(surfaceColor) * alpha / 255
+        // It goes up to opaque while a maximized window asks for it.
+        val surfaceAlpha = Color.alpha(surfaceColor)
+        val barAlpha = surfaceAlpha + ((255 - surfaceAlpha) * opaqueProgress).roundToInt()
+        fillPaint.alpha = barAlpha * alpha / 255
         linePaint.alpha = Color.alpha(lineColor) * alpha / 255
         if (!mode.isDock && (!isFloating || gapProgress <= 0f)) {
             fillPaint.clearShadowLayer()
@@ -829,7 +845,7 @@ class PcBar(
 
     /** Follows the shell's report of a maximized window (once, from the first layout). */
     private fun followAttach() {
-        if (!attachesWhenMaximized || isFollowingAttach) return
+        if (!(attachesWhenMaximized || opaqueWhenMaximized) || isFollowingAttach) return
         isFollowingAttach = true
         context.contentResolver.registerContentObserver(
             Settings.System.getUriFor(attachedKey(context.displayId)),
@@ -840,7 +856,13 @@ class PcBar(
     }
 
     private fun onAttachedChanged() {
-        val target = if (readAttached()) 0f else 1f
+        val isAttached = readAttached()
+        if (attachesWhenMaximized) animateGap(if (isAttached) 0f else 1f)
+        if (opaqueWhenMaximized) animateOpacity(if (isAttached) 1f else 0f)
+    }
+
+    /** The floating bar goes to the edge ([target] 0) or floats again (1). */
+    private fun animateGap(target: Float) {
         if (target == gapTarget) return
         gapTarget = target
         gapAnimator?.cancel()
@@ -851,6 +873,23 @@ class PcBar(
                 addUpdateListener {
                     gapProgress = it.animatedValue as Float
                     applyGap()
+                }
+                start()
+            }
+    }
+
+    /** The frosted bar turns opaque ([target] 1) or see through again (0), with the gap's motion. */
+    private fun animateOpacity(target: Float) {
+        if (target == opaqueTarget) return
+        opaqueTarget = target
+        opaqueAnimator?.cancel()
+        opaqueAnimator =
+            ValueAnimator.ofFloat(opaqueProgress, target).apply {
+                duration = ATTACH_DURATION_MS
+                interpolator = Interpolators.EMPHASIZED
+                addUpdateListener {
+                    opaqueProgress = it.animatedValue as Float
+                    context.dragLayer.invalidate()
                 }
                 start()
             }
@@ -870,6 +909,7 @@ class PcBar(
 
     fun onDestroy() {
         gapAnimator?.cancel()
+        opaqueAnimator?.cancel()
         if (isFollowingAttach) {
             isFollowingAttach = false
             context.contentResolver.unregisterContentObserver(attachObserver)

@@ -260,6 +260,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     // The floating bar (on when unset) and its attaching to the edge (off when unset).
     static final Uri URI_PC_BAR_FLOATING = Secure.getUriFor("pc_bar_floating");
     static final Uri URI_PC_BAR_ATTACH = Secure.getUriFor("pc_bar_attach_maximized");
+    static final Uri URI_PC_BAR_OPAQUE = Secure.getUriFor("pc_bar_opaque_maximized");
     /** The two bars: Back, Home and Overview at the taskbar's start instead of its end (#249). */
     static final Uri URI_PC_NAV_BUTTONS_START = Secure.getUriFor("pc_nav_buttons_start");
     /** CapivaConnect's main switch, on when unset: its taskbar button opens the phone panel. */
@@ -343,6 +344,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     private final boolean mIsBarDockSetting;
     private final boolean mIsBarFloatingSetting;
     private final boolean mIsBarAttachSetting;
+    private final boolean mIsBarOpaqueSetting;
     // Settings.Secure pc_nav_buttons_start as read, also where the layout ignores it.
     private final boolean mIsNavButtonsStartSetting;
     // Settings.Secure capiva_connect_enabled as read.
@@ -423,12 +425,14 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         mIsBarDockSetting = settingsCache.getValue(URI_PC_BAR_DOCK);
         mIsBarFloatingSetting = settingsCache.getValue(URI_PC_BAR_FLOATING);
         mIsBarAttachSetting = settingsCache.getValue(URI_PC_BAR_ATTACH);
+        mIsBarOpaqueSetting = settingsCache.getValue(URI_PC_BAR_OPAQUE);
         mIsNavButtonsStartSetting = settingsCache.getValue(URI_PC_NAV_BUTTONS_START);
         mIsPhoneHubEnabled = settingsCache.getValue(URI_CAPIVA_CONNECT);
         mIsHideButtonSetting = settingsCache.getValue(URI_PC_HIDE_BUTTON);
         mPcBar = isDesktopFormFactor() ? new PcBar(this,
                 PcBarMode.of(mIsSingleBar, mIsClassicBar, mIsBarDockSetting),
-                mIsNavButtonsStartSetting, mIsBarFloatingSetting, mIsBarAttachSetting) : null;
+                mIsNavButtonsStartSetting, mIsBarFloatingSetting, mIsBarAttachSetting,
+                mIsBarOpaqueSetting) : null;
         mClassicStatusWidthPx = isStatusWidthRead() ? readClassicStatusWidthPx(this) : 0;
         mIsNavBarKidsMode = settingsCache.getValue(URI_NAV_BAR_KIDS_MODE);
         mIsTaskbarEnabled = settingsCache.getValue(URI_ENABLE_TASKBAR);
@@ -2779,6 +2783,11 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     /** Settings.Secure pc_bar_attach_maximized: the floating bar sits on the edge for a maximized window. */
     public boolean isBarAttachSetting() {
         return mIsBarAttachSetting;
+    }
+
+    /** Settings.Secure pc_bar_opaque_maximized: the frosted bar is opaque for a maximized window. */
+    public boolean isBarOpaqueSetting() {
+        return mIsBarOpaqueSetting;
     }
 
     /**
