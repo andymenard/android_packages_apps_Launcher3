@@ -378,6 +378,12 @@ public class TaskbarManagerImpl {
                         v -> onSettingChanged(v, TaskbarActivityContext::isBarAttachSetting));
         cleanupTasks.addCloseable(getTaskbarUiThread(), barAttachSafeCloseable);
 
+        var barOpaqueSafeCloseable = settingsCache
+                .getListenableRef(TaskbarActivityContext.URI_PC_BAR_OPAQUE)
+                .forEach(getTaskbarUiThread(),
+                        v -> onSettingChanged(v, TaskbarActivityContext::isBarOpaqueSetting));
+        cleanupTasks.addCloseable(getTaskbarUiThread(), barOpaqueSafeCloseable);
+
         var classicBarSafeCloseable = settingsCache
                 .getListenableRef(TaskbarActivityContext.URI_PC_CLASSIC_BAR)
                 .forEach(getTaskbarUiThread(),
