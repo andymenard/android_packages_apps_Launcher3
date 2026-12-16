@@ -2664,8 +2664,9 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     /**
      * Auto hide of the taskbar (Settings.Secure pc_taskbar_autohide): it reserves no space, and
      * while hidden its window is only a strip at the screen's bottom edge. The pointer reaching it
-     * (or a touch on it) shows the taskbar over the apps. It hides when the pointer leaves, or a
-     * few seconds after a touch, unless something of the taskbar is open.
+     * (or a touch on it) shows the taskbar over the apps. It hides when the pointer leaves, a few
+     * seconds after a touch, or right after a swipe from the edge that became a system gesture,
+     * unless something of the taskbar is open.
      */
     private int getAutoHideWindowSize(int size) {
         if (!mIsAutoHide || mAutoHideRevealed) {
@@ -2749,6 +2750,11 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                 mAutoHideHandler.postDelayed(mAutoHideRunnable, AUTOHIDE_TOUCH_DELAY_MS);
                 break;
             case MotionEvent.ACTION_OUTSIDE:
+            case MotionEvent.ACTION_CANCEL:
+                // A cancelled touch went on as a system gesture: a swipe up from the bottom edge
+                // to Home or Overview starts on the bar's strip, and the gesture takes the touch.
+                // The bar hides as when the pointer leaves it, not after the wait of a touch on
+                // it, so it does not stay over the app's buttons at the bottom (#391).
                 mAutoHideHandler.removeCallbacks(mAutoHideRunnable);
                 mAutoHideHandler.postDelayed(mAutoHideRunnable, AUTOHIDE_HOVER_DELAY_MS);
                 break;
