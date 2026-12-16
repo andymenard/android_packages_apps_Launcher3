@@ -21,6 +21,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import com.android.launcher3.DeviceProfile;
+import com.android.launcher3.R;
 import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.util.NavigationMode;
 import com.android.quickstep.BaseContainerInterface;
@@ -51,7 +52,18 @@ public class LayoutUtils {
         Rect taskSize = new Rect();
         baseContainerInterface.calculateTaskSize(context, dp, taskSize,
                 orientationHandler);
-        return orientationHandler.getDistanceToBottomOfRect(dp, taskSize);
+        int distance = orientationHandler.getDistanceToBottomOfRect(dp, taskSize);
+        if (distance > 0) {
+            return distance;
+        }
+        // On a PC the desk in Overview is the whole screen above the taskbar
+        // (BaseContainerInterface#calculateLargeTileSize). When the device profile counts no
+        // taskbar height (transient or no taskbar) the window's bottom does not move at all, and a
+        // length of 0 left the swipe up without progress: a fling then animated the shift from
+        // infinity to 1, which is NaN, and Launcher stayed in its background state with the
+        // recents animation running, so Overview vanished and later swipes did nothing (#351).
+        // The swipe is tracked over the pinned taskbar's height instead, as when it is pinned.
+        return context.getResources().getDimensionPixelSize(R.dimen.taskbar_size);
     }
 
     /**

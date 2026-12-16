@@ -197,6 +197,11 @@ public class NavBarToHomeTouchController implements TouchController,
         float interpolatedProgress = PULLBACK_INTERPOLATOR.getInterpolation(progress);
         boolean success = interpolatedProgress >= SUCCESS_TRANSITION_PROGRESS
                 || (velocity < 0 && fling);
+        if (success && mStartState.isRecentsViewVisible
+                && DisplayController.getInfo(mLauncher).isInDesktopFirstMode) {
+            returnToDesktop(progress);
+            return;
+        }
         if (success) {
             RecentsView recentsView = mLauncher.getOverviewPanel();
             recentsView.switchToScreenshot(null,
@@ -252,6 +257,25 @@ public class NavBarToHomeTouchController implements TouchController,
             anim.addListener(forSuccessCallback(() -> onSwipeInteractionCompleted(mStartState)));
             anim.setDuration(80).start();
         }
+    }
+
+    /**
+     * On a desktop-first display (a PC) Overview shows the active desk, and going home from it
+     * means going back to the desk's windows, as the Home key does there
+     * ({@link RecentsView#startHome}). Finishing the recents animation to home instead deactivates
+     * the desk: its windows go away together with Overview, and the next three finger swipes find
+     * no desk to open Overview from (#351). The pull of the swipe is undone first, so the desk
+     * opens from where Overview shows it.
+     */
+    private void returnToDesktop(float progress) {
+        ValueAnimator anim = mCurrentAnimation.getAnimationPlayer();
+        anim.setFloatValues(progress, 0);
+        anim.addListener(forSuccessCallback(() -> {
+            clearState();
+            RecentsView recentsView = mLauncher.getOverviewPanel();
+            recentsView.startHome();
+        }));
+        anim.setDuration(80).start();
     }
 
     private void onSwipeInteractionCompleted(LauncherState targetState) {

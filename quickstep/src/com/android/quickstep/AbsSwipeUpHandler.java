@@ -1645,6 +1645,10 @@ public abstract class AbsSwipeUpHandler<
                 duration = Math.min(MAX_SWIPE_DURATION, 2 * baseDuration);
             }
         }
+        // One line per gesture, so a reporter's logcat shows how a swipe ended (#351).
+        Log.d(TAG, "handleNormalGestureEnd: endTarget=" + endTarget + " shift=" + currentShift
+                + " startShift=" + startShift + " dragLength=" + mTransitionDragLength
+                + " isFling=" + isFling + " velocityY=" + velocityPxPerMs.y);
         Interpolator interpolator;
         STATE state = mContainerInterface.stateFromGestureEndTarget(endTarget);
         if (isKeyboardTaskFocusPending()) {

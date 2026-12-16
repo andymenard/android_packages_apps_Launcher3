@@ -75,8 +75,22 @@ measures the swipe against the touchpad, not against pixels, so it feels the sam
 the fingers must travel 4% of the touchpad before the direction counts, and 45% of its height takes
 the swipe all the way to Overview (the gesture offsets of the touch event, a fraction of the
 touchpad). `AbsSwipeUpHandler.updateDeskExplodeProgress` ties the spreading of the windows to the
-swipe. A three finger swipe up while Overview is already open, in tablet mode (no active desk) and
-the other directions (down for the notification shade) are unchanged.
+swipe. In tablet mode (no active desk) and the other directions (down for the notification shade)
+nothing changes.
+
+A swipe up while Overview is open (three fingers, or a finger from the bottom edge) goes back to the
+desk, as the Home key does there (`NavBarToHomeTouchController.returnToDesktop`, `RecentsView.startHome`).
+It used to finish the recents animation to home, which deactivates the desk: Overview and the desk's
+windows went away together and the next swipes found no desk to open Overview from (#351).
+
+The swipe from the desktop to Overview is tracked over the distance the window's bottom moves to reach
+the desk in Overview (`LayoutUtils.getShelfTrackingDistance`). As the desk in Overview is the screen
+above the taskbar, that distance is the taskbar's height, and 0 when the launcher's device profile
+counts no taskbar height (a transient taskbar); then the pinned taskbar's height is used. A length of
+0 made a fling compute its start from infinity, the end animation set NaN, and Launcher stayed in its
+background state with the recents animation running: Overview vanished, the windows did not answer,
+and three finger swipes did nothing until a click on the desk (#351). `AbsSwipeUpHandler` logs one
+`handleNormalGestureEnd` line per swipe with the end target, shift, drag length and fling.
 
 Overview keeps every window of the active desk inside the Desktop card. A freeform window that the
 recents list reports on its own (Shell lists it before the desk knows it) is folded into the desk of
