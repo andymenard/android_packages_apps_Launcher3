@@ -938,6 +938,15 @@ constructor(
             desktopMode?.startLaunchIntentTransition(pendingIntent, options, displayId)
         }
 
+    /**
+     * PC: calls shell to create a desk on [displayId] and start the intent in it, which switches to
+     * that desk ("Open in new desk" in the taskbar's menu). Nothing happens at the desk limit.
+     */
+    fun startLaunchIntentInNewDesk(pendingIntent: PendingIntent, options: Bundle, displayId: Int) =
+        executeWithErrorLog({ "Failed call startLaunchIntentInNewDesk" }) {
+            desktopMode?.startLaunchIntentInNewDesk(pendingIntent, options, displayId)
+        }
+
     //
     // One handed
     //
@@ -1310,6 +1319,16 @@ constructor(
                     }
                 },
             )
+        }
+
+    /**
+     * PC: calls shell to create a desk on the display of the task `taskId`, move the task there
+     * and switch to that desk ("Move to new desk" in the taskbar's menu). Nothing happens at the
+     * desk limit.
+     */
+    fun moveTaskToNewDesk(taskId: Int, transitionSource: DesktopModeTransitionSource) =
+        executeWithErrorLog({ "Failed call moveTaskToNewDesk" }) {
+            desktopMode?.moveTaskToNewDesk(taskId, transitionSource)
         }
 
     /** Call shell to remove the desktop that is on given `displayId` */
