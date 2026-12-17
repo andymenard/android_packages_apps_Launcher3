@@ -100,9 +100,10 @@ class NewDeskTaskbarShortcut<T>(
                     /* options= */ null,
                 )
             }
+            val component = intent.component ?: return null
             return context
                 .getSystemService(LauncherApps::class.java)
-                ?.getMainActivityLaunchIntent(intent.component, null, item.user)
+                ?.getMainActivityLaunchIntent(component, null, item.user)
         }
     }
 }
