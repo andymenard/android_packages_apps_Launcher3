@@ -64,6 +64,7 @@ import com.android.launcher3.popup.SystemShortcut;
 import com.android.launcher3.popup.ui.PopupItem;
 import com.android.launcher3.shortcuts.DeepShortcutView;
 import com.android.launcher3.splitscreen.SplitShortcut;
+import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.util.ComponentKey;
 import com.android.launcher3.util.ShortcutUtil;
 import com.android.launcher3.util.SplitConfigurationOptions.SplitPositionOption;
@@ -169,6 +170,7 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
         if (!mControllers.taskbarStashController.isInOverview()
                 && mControllers.taskbarDesktopModeController.shouldShowDesktopTasksInTaskbar(
                         mContext.getDisplayId())) {
+            shortcuts.add(createNewDeskTaskbarShortcutFactory());
             shortcuts.add(createMinimizeAppTaskbarShortcutFactory());
             shortcuts.add(createCloseAppTaskbarShortcutFactory());
         }
@@ -536,6 +538,29 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
                 return null;
             }
             return new CloseAppTaskbarShortcut<>(context, itemInfo, originalView, mControllers);
+        };
+    }
+
+    /**
+     * PC: creates a factory for "Move to new desk" (the app's window, open or minimized, goes to a
+     * new desk) or, for an app without a window, "Open in new desk". Neither shows at the desk
+     * limit.
+     */
+    SystemShortcut.Factory<BaseTaskbarContext> createNewDeskTaskbarShortcutFactory() {
+        return (context, itemInfo, originalView) -> {
+            if (!DesktopVisibilityController.INSTANCE.get(mContext).getCanCreateDesks()
+                    .getValue()) {
+                return null;
+            }
+            TaskbarRecentAppsController.TaskState state =
+                    mControllers.taskbarRecentAppsController.getTaskbarItemState(itemInfo);
+            Integer taskId = state.getRunningAppState()
+                    == BubbleTextView.RunningAppState.NOT_RUNNING ? null : state.getTaskId();
+            if (taskId == null && !NewDeskTaskbarShortcut.canOpenInNewDesk(itemInfo)) {
+                return null;
+            }
+            return new NewDeskTaskbarShortcut<>(context, itemInfo, originalView, taskId,
+                    mContext.getDisplayId());
         };
     }
 
