@@ -53,6 +53,10 @@
     <string name="desktop_grid_automatic">自动</string>
     <!-- Menu item of a running app on the taskbar: minimizes its window. [CHAR LIMIT=20] -->
     <string name="minimize_app_taskbar">最小化</string>
+    <!-- Menu item of a running app on the taskbar: creates a desk and moves its window there. [CHAR LIMIT=40] -->
+    <string name="move_to_new_desk_taskbar">移至新桌面</string>
+    <!-- Menu item of an app without a window on the taskbar: creates a desk and opens the app there. [CHAR LIMIT=40] -->
+    <string name="open_in_new_desk_taskbar">在新桌面中打开</string>
     <!-- Name and tooltip of CapivaConnect's button on the taskbar, which opens the phone panel. [CHAR LIMIT=40] -->
     <string name="pc_phone_hub_label">CapivaConnect</string>
     <!-- Tooltip of CapivaConnect's button on the taskbar while the phone is connected: its battery. [CHAR LIMIT=60] -->
