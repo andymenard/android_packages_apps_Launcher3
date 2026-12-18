@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026 The LineageOS Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<!-- The desktop of a PC (desktop form factor): its files, its menus and the apps sent to it. -->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Menu item of an app wherever apps are listed: puts the app on the desktop. [CHAR LIMIT=40] -->
+    <string name="send_to_desktop_label">发送到桌面</string>
+    <!-- Menu item of an app on the desktop: takes it off the desktop. [CHAR LIMIT=40] -->
+    <string name="remove_from_desktop_label">从桌面移除</string>
+    <!-- Menu item of a file on the desktop: lists the apps that open it. [CHAR LIMIT=30] -->
+    <string name="desktop_files_open_with_label">打开方式</string>
+    <!-- Menu item of a file on the desktop: puts it aside to be moved with Paste. [CHAR LIMIT=30] -->
+    <string name="desktop_files_cut_label">剪切</string>
+    <!-- Menu item of a file on the desktop: opens the Files app at the desktop folder. [CHAR LIMIT=40] -->
+    <string name="desktop_files_show_in_files_label">在“文件”中显示</string>
+    <!-- Menu item of the Trash icon on the desktop: empties the trash, after a confirmation. [CHAR LIMIT=30] -->
+    <string name="desktop_empty_trash_label">清空回收站</string>
+    <!-- Menu item of the empty desktop: brings the copied or cut files here. [CHAR LIMIT=30] -->
+    <string name="desktop_paste_label">粘贴</string>
+    <!-- Menu item of the empty desktop: lines the icons up from the top, by name. [CHAR LIMIT=30] -->
+    <string name="desktop_arrange_label">按名称排列</string>
+    <!-- Menu item of the empty desktop: opens the wallpaper picker. [CHAR LIMIT=40] -->
+    <string name="desktop_change_wallpaper_label">更换壁纸</string>
+    <!-- Message when files could not be pasted on the desktop. [CHAR LIMIT=80] -->
+    <string name="desktop_paste_failed">部分项目无法粘贴，请重试。</string>
+    <!-- Message when no app opens a file on the desktop. [CHAR LIMIT=80] -->
+    <string name="desktop_files_no_app">没有可打开此文件的应用。</string>
+    <!-- Home setting: the size of the icons on the desktop; the number of rows and columns follows it unless they are set. [CHAR LIMIT=40] -->
+    <string name="desktop_icon_size_title">桌面图标大小</string>
+    <!-- Choice of the desktop icon size setting. [CHAR LIMIT=20] -->
+    <string name="desktop_icon_size_small">小</string>
+    <!-- Choice of the desktop icon size setting, the default one. [CHAR LIMIT=20] -->
+    <string name="desktop_icon_size_medium">中</string>
+    <!-- Choice of the desktop icon size setting. [CHAR LIMIT=20] -->
+    <string name="desktop_icon_size_large">大</string>
+    <!-- Home setting: the number of icon columns on the desktop. [CHAR LIMIT=40] -->
+    <string name="desktop_grid_columns_title">桌面列数</string>
+    <!-- Home setting: the number of icon rows on the desktop. [CHAR LIMIT=40] -->
+    <string name="desktop_grid_rows_title">桌面行数</string>
+    <!-- Choice of the desktop columns and rows settings, the default one: as many as fit the screen at the chosen icon size. [CHAR LIMIT=20] -->
+    <string name="desktop_grid_automatic">自动</string>
+    <!-- Menu item of a running app on the taskbar: minimizes its window. [CHAR LIMIT=20] -->
+    <string name="minimize_app_taskbar">最小化</string>
+    <!-- Name and tooltip of CapivaConnect's button on the taskbar, which opens the phone panel. [CHAR LIMIT=40] -->
+    <string name="pc_phone_hub_label">CapivaConnect</string>
+    <!-- Tooltip of CapivaConnect's button on the taskbar while the phone is connected: its battery. [CHAR LIMIT=60] -->
+    <string name="pc_phone_hub_battery">CapivaConnect：手机电量 <xliff:g id="percent" example="84">%1$d</xliff:g>%%</string>
+    <!-- Tooltip of CapivaConnect's button on the taskbar while the phone is connected, battery unknown. [CHAR LIMIT=60] -->
+    <string name="pc_phone_hub_connected">CapivaConnect：手机已连接</string>
+    <!-- Tooltip of the taskbar's button that hides the taskbar. [CHAR LIMIT=40] -->
+    <string name="pc_hide_bar">隐藏任务栏</string>
+    <!-- Tooltip of the same button while the taskbar hides on its own: it keeps the taskbar shown. [CHAR LIMIT=40] -->
+    <string name="pc_show_bar">保持显示任务栏</string>
+    <!-- Tooltip of CapivaConnect's button on the taskbar while the paired phone is out of reach. [CHAR LIMIT=60] -->
+    <string name="pc_phone_hub_away">CapivaConnect：手机未连接</string>
+    <!-- Home setting: the icon pack app whose icons the launcher shows instead of the apps' own. [CHAR LIMIT=40] -->
+    <string name="icon_pack_title">图标包</string>
+    <!-- Choice of the icon pack setting, the default one: the apps' own icons. [CHAR LIMIT=30] -->
+    <string name="icon_pack_system_default">系统默认</string>
+    <!-- Menu item of an app on a PC: opens the dialog to change its icon and name. [CHAR LIMIT=30] -->
+    <string name="icon_edit_label">编辑</string>
+    <!-- Title of the dialog that changes an app's icon and name. [CHAR LIMIT=40] -->
+    <string name="icon_edit_title">编辑应用</string>
+    <!-- Hint of the field with the app's name in that dialog. [CHAR LIMIT=30] -->
+    <string name="icon_edit_name_hint">名称</string>
+    <!-- Description of the app's icon in that dialog, which opens the choice of icon. [CHAR LIMIT=40] -->
+    <string name="icon_edit_change_icon">更改图标</string>
+    <!-- Button: gives the app back its own icon and name. [CHAR LIMIT=20] -->
+    <string name="icon_edit_reset">重置</string>
+    <!-- Button: keeps the new icon and name. [CHAR LIMIT=20] -->
+    <string name="icon_edit_save">保存</string>
+    <!-- Title of the list of places to pick an icon from. [CHAR LIMIT=40] -->
+    <string name="icon_edit_pick_title">选择图标</string>
+    <!-- Item of that list: the icon the app ships. [CHAR LIMIT=40] -->
+    <string name="icon_edit_source_app">应用图标</string>
+    <!-- Item of that list: an image from the gallery or the files. [CHAR LIMIT=40] -->
+    <string name="icon_edit_source_gallery">图库或文件</string>
+    <!-- Hint of the search field over an icon pack's icons. [CHAR LIMIT=30] -->
+    <string name="icon_edit_pack_search">搜索图标</string>
+    <!-- Message when no icon of the pack matches the search. [CHAR LIMIT=40] -->
+    <string name="icon_edit_pack_empty">未找到图标。</string>
+    <!-- Message when the chosen image cannot be used as an icon. [CHAR LIMIT=60] -->
+    <string name="icon_edit_image_failed">无法使用此图片。</string>
+    <!-- Right click menu of the taskbar: opens the taskbar's settings. [CHAR LIMIT=40] -->
+    <string name="pc_bar_menu_settings">任务栏设置</string>
+    <!-- Right click menu of the taskbar: opens the task manager. [CHAR LIMIT=40] -->
+    <string name="pc_bar_menu_task_manager">任务管理器</string>
+</resources>

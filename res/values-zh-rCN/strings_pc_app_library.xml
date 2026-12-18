@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026 The LineageOS Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<!-- The app drawer as an App Library: apps grouped by category, as cards or as tiles. -->
+<resources>
+    <!-- Title over the Settings pages the All Apps search found, under the apps. [CHAR LIMIT=30] -->
+    <string name="all_apps_search_settings">设置</string>
+    <!-- Title over the files and folders the All Apps search found, under the apps. [CHAR LIMIT=30] -->
+    <string name="all_apps_search_files">文件</string>
+    <!-- Segment of the switch at the top of the app drawer: shows the apps as a card of icons per category. [CHAR LIMIT=16] -->
+    <string name="all_apps_library_mode_categories">分类</string>
+    <!-- Segment of the switch at the top of the app drawer: shows the apps as a tile per category. [CHAR LIMIT=16] -->
+    <string name="all_apps_library_mode_tiles">磁贴</string>
+    <!-- Segment of the switch at the top of the app drawer: shows the apps in alphabetical order. [CHAR LIMIT=16] -->
+    <string name="all_apps_library_mode_alphabetical">A–Z</string>
+    <!-- Title over the apps of a category opened from its tile; a tap goes back to the tiles. [CHAR LIMIT=NONE] -->
+    <string name="all_apps_library_opened">‹ %1$s</string>
+    <!-- Title of a card or tile in the app drawer: a category of apps. [CHAR LIMIT=30] -->
+    <string name="all_apps_library_social">社交与通讯</string>
+    <!-- Title of a card or tile in the app drawer: a category of apps. [CHAR LIMIT=30] -->
+    <string name="all_apps_library_productivity">效率与财务</string>
+    <!-- Title of a card or tile in the app drawer: a category of apps. [CHAR LIMIT=30] -->
+    <string name="all_apps_library_internet">互联网</string>
+    <!-- Title of a card or tile in the app drawer: a category of apps. [CHAR LIMIT=30] -->
+    <string name="all_apps_library_games">游戏</string>
+    <!-- Title of a card or tile in the app drawer: a category of apps. [CHAR LIMIT=30] -->
+    <string name="all_apps_library_video">影视与视频</string>
+    <!-- Title of a card or tile in the app drawer: a category of apps. [CHAR LIMIT=30] -->
+    <string name="all_apps_library_audio">音乐与音频</string>
+    <!-- Title of a card or tile in the app drawer: a category of apps. [CHAR LIMIT=30] -->
+    <string name="all_apps_library_images">照片与图片</string>
+    <!-- Title of a card or tile in the app drawer: a category of apps. [CHAR LIMIT=30] -->
+    <string name="all_apps_library_maps">地图与导航</string>
+    <!-- Title of a card or tile in the app drawer: a category of apps. [CHAR LIMIT=30] -->
+    <string name="all_apps_library_news">新闻与阅读</string>
+    <!-- Title of a card or tile in the app drawer: a category of apps. [CHAR LIMIT=30] -->
+    <string name="all_apps_library_linux">Linux 应用</string>
+    <!-- Title of a card or tile in the app drawer: a category of apps. [CHAR LIMIT=30] -->
+    <string name="all_apps_library_stores">应用商店</string>
+    <!-- Title of a card or tile in the app drawer: a category of apps. [CHAR LIMIT=30] -->
+    <string name="all_apps_library_utilities">实用工具</string>
+    <!-- Title of a card or tile in the app drawer: a category of apps. [CHAR LIMIT=30] -->
+    <string name="all_apps_library_system">系统</string>
+    <!-- Title of a card or tile in the app drawer: a category of apps. [CHAR LIMIT=30] -->
+    <string name="all_apps_library_accessibility">无障碍</string>
+    <!-- Title of a card or tile in the app drawer: a category of apps. [CHAR LIMIT=30] -->
+    <string name="all_apps_library_other">其他</string>
+    <!-- Title of a card or tile in the app drawer: the apps installed in the last 30 days. [CHAR LIMIT=30] -->
+    <string name="all_apps_library_recent">最近添加</string>
+    <!-- Short form of all_apps_library_social, in the fast scroller's bubble. [CHAR LIMIT=12] -->
+    <string name="all_apps_library_social_short">社交</string>
+    <!-- Short form of all_apps_library_productivity, in the fast scroller's bubble. [CHAR LIMIT=12] -->
+    <string name="all_apps_library_productivity_short">效率</string>
+    <!-- Short form of all_apps_library_internet, in the fast scroller's bubble. [CHAR LIMIT=12] -->
+    <string name="all_apps_library_internet_short">网络</string>
+    <!-- Short form of all_apps_library_games, in the fast scroller's bubble. [CHAR LIMIT=12] -->
+    <string name="all_apps_library_games_short">游戏</string>
+    <!-- Short form of all_apps_library_video, in the fast scroller's bubble. [CHAR LIMIT=12] -->
+    <string name="all_apps_library_video_short">视频</string>
+    <!-- Short form of all_apps_library_audio, in the fast scroller's bubble. [CHAR LIMIT=12] -->
+    <string name="all_apps_library_audio_short">音乐</string>
+    <!-- Short form of all_apps_library_images, in the fast scroller's bubble. [CHAR LIMIT=12] -->
+    <string name="all_apps_library_images_short">照片</string>
+    <!-- Short form of all_apps_library_maps, in the fast scroller's bubble. [CHAR LIMIT=12] -->
+    <string name="all_apps_library_maps_short">地图</string>
+    <!-- Short form of all_apps_library_news, in the fast scroller's bubble. [CHAR LIMIT=12] -->
+    <string name="all_apps_library_news_short">新闻</string>
+    <!-- Short form of all_apps_library_linux, in the fast scroller's bubble. [CHAR LIMIT=12] -->
+    <string name="all_apps_library_linux_short">Linux</string>
+    <!-- Short form of all_apps_library_stores, in the fast scroller's bubble. [CHAR LIMIT=12] -->
+    <string name="all_apps_library_stores_short">商店</string>
+    <!-- Short form of all_apps_library_utilities, in the fast scroller's bubble. [CHAR LIMIT=12] -->
+    <string name="all_apps_library_utilities_short">工具</string>
+    <!-- Short form of all_apps_library_system, in the fast scroller's bubble. [CHAR LIMIT=12] -->
+    <string name="all_apps_library_system_short">系统</string>
+    <!-- Short form of all_apps_library_accessibility, in the fast scroller's bubble. [CHAR LIMIT=12] -->
+    <string name="all_apps_library_accessibility_short">无障碍</string>
+    <!-- Short form of all_apps_library_other, in the fast scroller's bubble. [CHAR LIMIT=12] -->
+    <string name="all_apps_library_other_short">其他</string>
+    <!-- Short form of all_apps_library_recent, in the fast scroller's bubble. [CHAR LIMIT=12] -->
+    <string name="all_apps_library_recent_short">最近</string>
+    <!-- Button at the end of the switch, in the alphabetical view of the app drawer: starts Edit mode, in which apps can be put in folders. [CHAR LIMIT=12] -->
+    <string name="all_apps_library_edit">编辑</string>
+    <!-- The same button in Edit mode: ends it. [CHAR LIMIT=12] -->
+    <string name="all_apps_library_edit_done">完成</string>
+    <!-- Line over the apps of the app drawer in Edit mode: how to make a folder. [CHAR LIMIT=80] -->
+    <string name="all_apps_library_edit_hint">按住一个应用并拖到另一个应用上即可创建文件夹</string>
+    <!-- Line in a folder opened in Edit mode: how to take an app out of it. [CHAR LIMIT=80] -->
+    <string name="all_apps_library_folder_hint">将应用拖出即可移出文件夹</string>
+    <!-- Setting: the view the app drawer shows when it opens. [CHAR LIMIT=40] -->
+    <string name="drawer_default_view_title">应用抽屉默认视图</string>
+    <string-array name="drawer_default_view_entries">
+        <item>上次使用的视图</item>
+        <item>分类</item>
+        <item>磁贴</item>
+        <item>A–Z</item>
+    </string-array>
+</resources>
