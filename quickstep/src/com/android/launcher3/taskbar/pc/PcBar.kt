@@ -453,6 +453,12 @@ class PcBar(
     /** The hide button ([PcHideButton]), last of the buttons, when the taskbar has it. */
     var hideButton: View? = null
 
+    /**
+     * The keyboard switcher, among the buttons right before the hide button. It is gone while the
+     * keyboard has one layout only (NavbarButtonsViewController), so the buttons close up.
+     */
+    var imeButton: View? = null
+
     // The app buttons styled here, to draw them again when the focused task changes.
     private val tiles = Collections.newSetFromMap(WeakHashMap<BubbleTextView, Boolean>())
     private var focusedTaskId = INVALID_TASK_ID
@@ -709,6 +715,7 @@ class PcBar(
         attachNavContainer(container)
         phoneButton?.let { placeFirst(container, it) }
         hideButton?.let { placeLast(container, it) }
+        imeButton?.let { placeBeforeHide(container, it) }
         if (isClassic) {
             container.background = LeftLineDrawable(lineColor, lineWidthPx)
             container.setPaddingRelative(classicNavPaddingPx * 2, 0, 0, 0)
@@ -754,6 +761,17 @@ class PcBar(
         if (container.indexOfChild(button) == container.childCount - 1) return
         (button.parent as? ViewGroup)?.removeView(button)
         container.addView(button)
+    }
+
+    // The keyboard switcher goes after Overview, before the hide button. Last but for it, so the
+    // gap before it goes with it when it is gone.
+    private fun placeBeforeHide(container: LinearLayout, button: View) {
+        val hide = hideButton?.takeIf { it.parent === container }
+        val index = if (hide != null) container.indexOfChild(hide) else container.childCount
+        val current = container.indexOfChild(button)
+        if (current >= 0 && current == index - 1) return
+        (button.parent as? ViewGroup)?.removeView(button)
+        container.addView(button, if (hide != null) container.indexOfChild(hide) else container.childCount)
     }
 
     private fun attachNavContainer(container: View) {

@@ -351,9 +351,11 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
                     isThreeButtonNav ? mStartContextualContainer : mEndContextualContainer,
                     mControllers.navButtonController, R.id.ime_switcher);
             // A11y and IME Switcher buttons overlap on phone mode, show only a11y if both visible.
+            // Among a PC's buttons it is gone while hidden, so the buttons close up (PcBar).
             mPropertyHolders.add(new StatePropertyHolder(mImeSwitcherButton,
                     flags -> (flags & FLAG_IME_SWITCHER_BUTTON_VISIBLE) != 0
-                            && !(isPhoneMode && (flags & FLAG_A11Y_VISIBLE) != 0)));
+                            && !(isPhoneMode && (flags & FLAG_A11Y_VISIBLE) != 0),
+                    mContext.getPcBar() != null));
         }
 
         mPropertyHolders.add(new StatePropertyHolder(
@@ -1606,6 +1608,18 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         StatePropertyHolder(View view, IntPredicate enableCondition) {
             this(view, enableCondition, LauncherAnimUtils.VIEW_ALPHA, 1, 0);
             mAnimator.addListener(new AlphaUpdateListener(view));
+        }
+
+        /** {@code isGoneWhenHidden}: the hidden view takes no room in its layout either. */
+        StatePropertyHolder(View view, IntPredicate enableCondition, boolean isGoneWhenHidden) {
+            this(view, enableCondition);
+            if (isGoneWhenHidden) {
+                mAnimator.addListener(forEndCallback(() -> {
+                    if (!mIsEnabled) {
+                        view.setVisibility(View.GONE);
+                    }
+                }));
+            }
         }
 
         StatePropertyHolder(MultiProperty alphaProperty,

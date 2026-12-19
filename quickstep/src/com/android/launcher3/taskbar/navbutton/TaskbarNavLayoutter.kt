@@ -174,7 +174,7 @@ class TaskbarNavLayoutter(
         if (context.deviceProfile.deviceProperties.deviceConfiguration.isGestureMode) return
 
         repositionStartContainer(context)
-        addImeSwitcherIfPresent()
+        addImeSwitcherIfPresent(context)
     }
 
     private fun repositionStartContainer(context: TaskbarActivityContext) {
@@ -194,8 +194,18 @@ class TaskbarNavLayoutter(
         )
     }
 
-    private fun addImeSwitcherIfPresent() {
+    private fun addImeSwitcherIfPresent(context: TaskbarActivityContext) {
         if (imeSwitcher == null) return
+
+        // A PC's bar has the keyboard switcher among its buttons: the start of the taskbar is where
+        // its apps begin in the classic layout and its 3 buttons are in the single bar, and the
+        // switcher was drawn over them.
+        val pcBar = context.pcBar
+        if (pcBar != null) {
+            pcBar.imeButton = imeSwitcher
+            pcBar.styleNavButtons(navButtonContainer)
+            return
+        }
 
         startContextualContainer.addView(imeSwitcher)
 
