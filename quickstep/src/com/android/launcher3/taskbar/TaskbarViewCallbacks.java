@@ -333,10 +333,14 @@ public class TaskbarViewCallbacks {
             }
         }
 
-        /** A PC's bar shows its menu for a right click on its empty area, not for a long press. */
+        /**
+         * A PC's bar shows its menu for a right click on its empty area, not for a long press. A
+         * dock's empty area is inside its pill, not the window's sides beside it (#313).
+         */
         private boolean maybeShowPcMenu(@NonNull MotionEvent event) {
             PcBar pcBar = mActivity.getPcBar();
-            if (pcBar == null || mTaskbarView.isEventOverAnyItem(event)) {
+            if (pcBar == null || mTaskbarView.isEventOverAnyItem(event)
+                    || !pcBar.isWithinBar(event.getX())) {
                 return false;
             }
             pcBar.showContextMenu(mTaskbarView, event.getX());

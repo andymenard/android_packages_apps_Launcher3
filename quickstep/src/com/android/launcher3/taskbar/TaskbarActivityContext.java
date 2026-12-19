@@ -2724,9 +2724,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                 setAutoHideRevealed(true);
                 break;
             case MotionEvent.ACTION_HOVER_EXIT:
-                // Moving onto an icon also exits the drag layer: only leaving the window counts.
-                if (ev.getY() >= 0 && ev.getY() < mDragLayer.getHeight()
-                        && ev.getX() >= 0 && ev.getX() < mDragLayer.getWidth()) {
+                if (isExitOnBarRows(ev)) {
                     break;
                 }
                 mAutoHideHandler.removeCallbacks(mAutoHideRunnable);
@@ -2735,6 +2733,22 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             default:
                 break;
         }
+    }
+
+    /**
+     * Whether a hover exit of the taskbar window happened on the bar's own rows, the strip at the
+     * window's bottom that takes the pointer: a mouse button pressed on the bar, or the pointer
+     * moving onto SystemUI's status window, which covers the end of the single bar. Neither leaves
+     * the bar. The window is taller than that strip (room for tooltips, and fullscreen while a
+     * window preview is open), and only the strip takes the pointer: leaving the bar for the apps
+     * gives an exit inside the window but above the strip, which once was ignored and left the bar
+     * shown until the pointer came back (#313).
+     */
+    private boolean isExitOnBarRows(MotionEvent ev) {
+        int height = mDragLayer.getHeight();
+        int barTop = height - mControllers.taskbarStashController.getTouchableHeight();
+        return ev.getY() >= barTop && ev.getY() < height
+                && ev.getX() >= 0 && ev.getX() < mDragLayer.getWidth();
     }
 
     /** Touch events of the taskbar window, from {@link TaskbarDragLayer}. */

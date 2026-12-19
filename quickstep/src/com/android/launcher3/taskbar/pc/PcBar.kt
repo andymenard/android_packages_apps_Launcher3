@@ -355,6 +355,14 @@ class PcBar(
         return x in dockLeft..dockRight && y >= viewHeight - bottomGapPx - barHeightPx
     }
 
+    /**
+     * Whether [x] in the taskbar view is within the bar's width. A dock is only its pill: the
+     * window's empty sides show the screen behind it and are not the bar, so a right click there
+     * does not open the bar's menu (#313). Any other layout spans the window, and answers true.
+     */
+    fun isWithinBar(x: Float): Boolean =
+        !mode.isDock || dockRight <= dockLeft || x in dockLeft..dockRight
+
     private var taskbarView: View? = null
     private var navContainer: View? = null
     private var lastNavWidth = 0
