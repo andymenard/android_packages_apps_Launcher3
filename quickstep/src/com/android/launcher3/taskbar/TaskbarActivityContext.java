@@ -75,6 +75,7 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.hardware.display.DisplayManager;
 import android.net.Uri;
+import android.database.ContentObserver;
 import android.os.Handler;
 import android.os.IRemoteCallback;
 import android.os.Process;
@@ -251,6 +252,9 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     static final Uri URI_PC_TASKBAR_AUTOHIDE = Secure.getUriFor("pc_taskbar_autohide");
     // Settings.System, read by SystemUI: 1 while the taskbar is shown over the apps (auto hide).
     private static final String PC_BAR_REVEALED = "pc_bar_revealed";
+    // Settings.System, written by SystemUI's status window of the single bar when the pointer
+    // leaves it upwards: the time of that exit, so each one is a change.
+    private static final String PC_BAR_STATUS_EXIT = "pc_bar_status_exit";
     private static final float AUTOHIDE_EDGE_DP = 4f;
     private static final long AUTOHIDE_HOVER_DELAY_MS = 600;
     private static final long AUTOHIDE_TOUCH_DELAY_MS = 4000;
@@ -339,6 +343,17 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     // main thread touched its window from the wrong thread and crashed the launcher (#229).
     private final Handler mAutoHideHandler = getUiExecutor().getHandler();
     private final Runnable mAutoHideRunnable = () -> setAutoHideRevealed(false);
+    /**
+     * The single bar's status window is SystemUI's and covers the bar's end: a pointer that moves
+     * onto it leaves this window on the bar's rows, which keeps the bar shown, and its exit from
+     * there is seen only by SystemUI, which reports it (#313).
+     */
+    private final ContentObserver mStatusExitObserver = new ContentObserver(mAutoHideHandler) {
+        @Override
+        public void onChange(boolean selfChange) {
+            onStatusWindowExit();
+        }
+    };
     private final boolean mIsClassicBar;
     // Settings.Secure pc_bar_dock as read, also where the layout ignores it (classic).
     private final boolean mIsBarDockSetting;
@@ -735,6 +750,10 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         if (mIsAutoHide) {
             // Starts hidden: SystemUI's half of the single bar follows this value.
             Settings.System.putInt(getContentResolver(), PC_BAR_REVEALED, 0);
+        }
+        if (mIsAutoHide && mIsSingleBar) {
+            getContentResolver().registerContentObserver(
+                    Settings.System.getUriFor(PC_BAR_STATUS_EXIT), false, mStatusExitObserver);
         }
         mWindowLayoutParams = createAllWindowParams();
         mLastUpdatedLayoutParams = new WindowManager.LayoutParams();
@@ -1378,6 +1397,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        getContentResolver().unregisterContentObserver(mStatusExitObserver);
         mAutoHideHandler.removeCallbacks(mAutoHideRunnable);
         if (mPcBar != null) {
             mPcBar.onDestroy();
@@ -2690,6 +2710,15 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         mAutoHideRevealed = revealed;
         Settings.System.putInt(getContentResolver(), PC_BAR_REVEALED, revealed ? 1 : 0);
         setTaskbarWindowSize(mLastRequestedNonFullscreenSize);
+    }
+
+    /** The pointer left the single bar's status window upwards: the bar hides as on its own exit. */
+    private void onStatusWindowExit() {
+        if (!mAutoHideRevealed) {
+            return;
+        }
+        mAutoHideHandler.removeCallbacks(mAutoHideRunnable);
+        mAutoHideHandler.postDelayed(mAutoHideRunnable, AUTOHIDE_HOVER_DELAY_MS);
     }
 
     /** Whether the pointer is over the bubble bar, which sits above a PC's bar. */
