@@ -89,6 +89,19 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
                     Themes.getDialogCornerRadius(getContext()));
         }
     };
+    /**
+     * Clip of the floating panel's list: it reaches the panel's bottom edge, and a square clip
+     * left the apps cut straight across the panel's rounded bottom corners (#444). The top runs
+     * a radius above the list, so only the bottom corners are round.
+     */
+    private final ViewOutlineProvider mFloatingListOutline = new ViewOutlineProvider() {
+        @Override
+        public void getOutline(View view, Outline outline) {
+            float radius = Themes.getDialogCornerRadius(getContext());
+            outline.setRoundRect(0, -(int) radius, view.getMeasuredWidth(),
+                    view.getMeasuredHeight() + getBottomOffsetPx(), radius);
+        }
+    };
     private float mShiftRange;
     private int mBlurRadius;
     // The window blur radius last given to the overlay window; -1 before the first frame.
@@ -253,7 +266,8 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         mActivityContext.addOnDeviceProfileChangeListener(this);
-        mAppsView.getAppsRecyclerViewContainer().setOutlineProvider(mViewOutlineProvider);
+        mAppsView.getAppsRecyclerViewContainer().setOutlineProvider(
+                isFloatingPanel() ? mFloatingListOutline : mViewOutlineProvider);
         mAppsView.getAppsRecyclerViewContainer().setClipToOutline(true);
         OnBackInvokedDispatcher dispatcher = findOnBackInvokedDispatcher();
         if (dispatcher != null) {
