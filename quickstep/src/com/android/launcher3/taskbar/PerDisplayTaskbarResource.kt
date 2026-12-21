@@ -23,7 +23,9 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.content.res.Configuration.configurationDiffToString
+import android.os.SystemClock
 import android.os.Trace
+import android.provider.Settings
 import android.util.Log
 import android.view.MotionEvent
 import android.view.WindowManager
@@ -32,6 +34,7 @@ import com.android.app.tracing.TraceUtils
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
 import com.android.launcher3.display.LauncherDisplayInfo
 import com.android.launcher3.logging.RecreateTaskbarLatencyLogger
+import com.android.launcher3.taskbar.pc.PcBar
 import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.Preconditions
@@ -86,7 +89,23 @@ class PerDisplayTaskbarResource(
                     "WindowManager not found for $displayId"
                 },
             rootLayout = rootLayout,
+            onAdded = ::reportWindowAdded,
         )
+
+    /**
+     * On another display the taskbar is a navigation bar panel, in the layer of the single bar's
+     * status window (SystemUI), and of two windows in a layer the one added last is on top: this
+     * window, added after the status window, covered it (#486). SystemUI puts the status window
+     * back on top when this changes (PcBar.taskbarAddedKey).
+     */
+    private fun reportWindowAdded() {
+        if (!isExternalDisplay) return
+        Settings.System.putLong(
+            windowContext.contentResolver,
+            PcBar.taskbarAddedKey(displayId),
+            SystemClock.uptimeMillis(),
+        )
+    }
 
     private val showTaskbarReceiver =
         SimpleBroadcastReceiver(windowContext, UI_HELPER_EXECUTOR, getTaskbarUiThread()) {

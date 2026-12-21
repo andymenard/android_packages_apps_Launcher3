@@ -1261,6 +1261,17 @@ class PcBar(
         fun statusExitKey(displayId: Int): String = keyOfDisplay(STATUS_EXIT, displayId)
 
         /**
+         * Settings.System, read by SystemUI: the time the taskbar's window of another display was
+         * added. There the taskbar is a navigation bar panel, in the layer of the single bar's
+         * status window, and the window added last covers the other: the status window goes back
+         * on top when it changes (#486).
+         */
+        const val TASKBAR_ADDED = "pc_taskbar_added"
+
+        @JvmStatic
+        fun taskbarAddedKey(displayId: Int): String = keyOfDisplay(TASKBAR_ADDED, displayId)
+
+        /**
          * The built-in display keeps the plain key; any other display's key ends with its id.
          * SystemUI's PcBarSettings builds the same keys.
          */
