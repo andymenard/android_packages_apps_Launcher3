@@ -84,6 +84,9 @@ public class KeyboardQuickSwitchViewController {
     private boolean mWasOpenedFromTaskbar;
 
     private boolean mDetachingFromWindow = false;
+    // The close animation can report its end twice when it is forced to end on a slow machine
+    // (#425): the second call found the callbacks already reset and crashed the taskbar.
+    private boolean mIsCloseComplete = false;
 
     protected KeyboardQuickSwitchViewController(
             @NonNull TaskbarControllers controllers,
@@ -351,6 +354,10 @@ public class KeyboardQuickSwitchViewController {
     }
 
     private void onCloseComplete() {
+        if (mIsCloseComplete) {
+            return;
+        }
+        mIsCloseComplete = true;
         mCloseAnimation = null;
         // Reset the view callbacks to prevent `onDetachedFromWindow` getting called in response to
         // the `removeView(mKeyboardQuickSwitchView)` call.
