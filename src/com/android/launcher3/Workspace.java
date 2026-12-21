@@ -607,9 +607,13 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             mAccessibilityDragListener.onDragStart(dragObject, options);
         }
         if (!mLauncher.isInState(EDIT_MODE)) {
+            // A file or app dragged from another window, such as the Files app, is a pointer drag
+            // on a desktop too: in SPRING_LOADED the workspace shrank into the edit mode behind
+            // that window, and the drop could not reach it (#474).
+            boolean isDesktopDrag = enableCursorDrivenWorkflows()
+                    && (options.isMouseDrag || options.isSystemDrag);
             mLauncher.getStateManager().goToState(
-                    (enableCursorDrivenWorkflows() && options.isMouseDrag)
-                            ? DESKTOP_DRAG_MODE : SPRING_LOADED);
+                    isDesktopDrag ? DESKTOP_DRAG_MODE : SPRING_LOADED);
         }
         mStatsLogManager.logger().withItemInfo(dragObject.dragInfo)
                 .withInstanceId(dragObject.logInstanceId)
