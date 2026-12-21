@@ -34,7 +34,6 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.database.ContentObserver
-import android.net.Uri
 import android.os.RemoteException
 import android.provider.Settings
 import android.util.Log
@@ -92,7 +91,7 @@ class PcBar(
      * this factor. Read when the taskbar is made, which TaskbarManagerImpl does again when it
      * changes.
      */
-    val sizeLevel = PcBarSize.read(context)
+    val sizeLevel = PcBarSize.read(context, context.display)
     private val sizeScale = PcBarSize.scaleOf(sizeLevel)
 
     private fun scaled(dp: Int): Int = (dp * sizeScale).roundToInt()
@@ -1195,15 +1194,14 @@ class PcBar(
         const val PINNED_LIMIT_AUTO = 0
         const val DEFAULT_PINNED_LIMIT = 10
 
-        @JvmField val PINNED_LIMIT_URI: Uri = Settings.Secure.getUriFor(PINNED_LIMIT)
-
         /**
+         * The limit of the taskbar's display, which each display keeps (PcDisplaySettings, #486).
          * The setting of the user this launcher runs as (not USER_CURRENT, see [PcBarSize.read]).
          * A value below Automatic is taken as unset.
          */
         @JvmStatic
         fun readPinnedLimit(context: Context): Int =
-            Settings.Secure.getInt(context.contentResolver, PINNED_LIMIT, DEFAULT_PINNED_LIMIT)
+            PcDisplaySettings.readInt(context, PINNED_LIMIT, context.display, DEFAULT_PINNED_LIMIT)
                 .takeIf { it >= PINNED_LIMIT_AUTO } ?: DEFAULT_PINNED_LIMIT
 
         /**
@@ -1212,23 +1210,61 @@ class PcBar(
          */
         const val ATTACHED = "pc_bar_attached"
 
-        /** The built-in display keeps the plain key; any other display's key ends with its id. */
-        fun attachedKey(displayId: Int): String =
-            if (displayId == Display.DEFAULT_DISPLAY) ATTACHED else "${ATTACHED}_$displayId"
+        fun attachedKey(displayId: Int): String = keyOfDisplay(ATTACHED, displayId)
 
         /** Settings.System, read by SystemUI: see [publishStatusEnd]. */
         const val DOCK_STATUS_END = "pc_dock_status_end_px"
 
-        /** The built-in display keeps the plain key; any other display's key ends with its id. */
-        fun dockStatusEndKey(displayId: Int): String =
-            if (displayId == Display.DEFAULT_DISPLAY) DOCK_STATUS_END else "${DOCK_STATUS_END}_$displayId"
+        fun dockStatusEndKey(displayId: Int): String = keyOfDisplay(DOCK_STATUS_END, displayId)
 
         /** Settings.System, read by SystemUI: see [publishAppsRight]. */
         const val SINGLE_BAR_APPS_RIGHT = "pc_single_bar_apps_right_px"
 
-        /** The built-in display keeps the plain key; any other display's key ends with its id. */
         fun singleBarAppsRightKey(displayId: Int): String =
-            if (displayId == Display.DEFAULT_DISPLAY) SINGLE_BAR_APPS_RIGHT
-            else "${SINGLE_BAR_APPS_RIGHT}_$displayId"
+            keyOfDisplay(SINGLE_BAR_APPS_RIGHT, displayId)
+
+        /**
+         * Settings.System, read by SystemUI: width in pixels of the classic layout's 3 buttons with
+         * the space after them (NavbarButtonsViewController). SystemUI's status area sits before
+         * them on the same display.
+         */
+        const val NAV_WIDTH = "pc_nav_width_px"
+
+        @JvmStatic
+        fun navWidthKey(displayId: Int): String = keyOfDisplay(NAV_WIDTH, displayId)
+
+        /**
+         * Settings.Secure, written by SystemUI: width in pixels of its status area in the classic
+         * layout and the single bar's dock, which the icons keep clear of.
+         */
+        const val STATUS_WIDTH = "pc_status_width_px"
+
+        @JvmStatic
+        fun statusWidthKey(displayId: Int): String = keyOfDisplay(STATUS_WIDTH, displayId)
+
+        /**
+         * Settings.System, read by SystemUI: 1 while an auto hidden taskbar is shown over the apps.
+         * The single bar's status half of the same display follows it.
+         */
+        const val BAR_REVEALED = "pc_bar_revealed"
+
+        @JvmStatic
+        fun barRevealedKey(displayId: Int): String = keyOfDisplay(BAR_REVEALED, displayId)
+
+        /**
+         * Settings.System, written by SystemUI's status window of the single bar when the pointer
+         * leaves it upwards: the time of that exit, so each one is a change.
+         */
+        const val STATUS_EXIT = "pc_bar_status_exit"
+
+        @JvmStatic
+        fun statusExitKey(displayId: Int): String = keyOfDisplay(STATUS_EXIT, displayId)
+
+        /**
+         * The built-in display keeps the plain key; any other display's key ends with its id.
+         * SystemUI's PcBarSettings builds the same keys.
+         */
+        private fun keyOfDisplay(name: String, displayId: Int): String =
+            if (displayId == Display.DEFAULT_DISPLAY) name else "${name}_$displayId"
     }
 }

@@ -109,6 +109,7 @@ import com.android.launcher3.taskbar.bubbles.BubbleBarController;
 import com.android.launcher3.taskbar.navbutton.NavButtonLayoutFactory;
 import com.android.launcher3.taskbar.navbutton.NavButtonLayoutFactory.NavButtonLayoutter;
 import com.android.launcher3.taskbar.navbutton.NearestTouchFrame;
+import com.android.launcher3.taskbar.pc.PcBar;
 import com.android.launcher3.taskbar.pc.PcHideButton;
 import com.android.launcher3.taskbar.pc.PcPhoneButton;
 import com.android.launcher3.util.DimensionUtils;
@@ -1479,7 +1480,8 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
     /**
      * The classic layout puts SystemUI's status area right before the 3 buttons: say how much room
      * they take at the right end, measured where they are laid out (Settings.System
-     * pc_nav_width_px), and again whenever it changes.
+     * pc_nav_width_px), and again whenever it changes. Each display has its own: the buttons are
+     * another width at another density (#486).
      */
     private void publishClassicNavWidth() {
         if (!mContext.isClassicBar()) {
@@ -1492,7 +1494,8 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
                     if (width <= 0 || width == (or - ol) + params.getMarginEnd()) {
                         return;
                     }
-                    Settings.System.putInt(mContext.getContentResolver(), "pc_nav_width_px", width);
+                    Settings.System.putInt(mContext.getContentResolver(),
+                            PcBar.navWidthKey(mContext.getDisplayId()), width);
                 });
     }
 
@@ -1504,7 +1507,8 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         if (!mContext.isClassicBar()) {
             return;
         }
-        Settings.System.putInt(mContext.getContentResolver(), "pc_nav_width_px", 0);
+        Settings.System.putInt(mContext.getContentResolver(),
+                PcBar.navWidthKey(mContext.getDisplayId()), 0);
     }
 
     private int getNavBarTranslationX(BubbleBarLocation location) {

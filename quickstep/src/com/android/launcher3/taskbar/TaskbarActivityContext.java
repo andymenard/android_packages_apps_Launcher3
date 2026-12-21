@@ -174,6 +174,7 @@ import com.android.launcher3.taskbar.overlay.TaskbarOverlayContext;
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayController;
 import com.android.launcher3.taskbar.pc.PcBar;
 import com.android.launcher3.taskbar.pc.PcBarMode;
+import com.android.launcher3.taskbar.pc.PcDisplaySettings;
 import com.android.launcher3.testing.TestLogging;
 import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.touch.ItemClickHandler;
@@ -245,20 +246,9 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     private static final String IME_DRAWS_IME_NAV_BAR_RES_NAME = "config_imeDrawsImeNavBar";
 
     static final Uri URI_PC_SINGLE_BAR = Secure.getUriFor("pc_single_bar");
-    /**
-     * Auto hide of the PC's taskbar: it shows when the pointer reaches the screen edge. SystemUI's
-     * PcBarSettings keeps the name, and its own setting for the top bar (pc_top_bar_autohide).
-     */
-    static final Uri URI_PC_TASKBAR_AUTOHIDE = Secure.getUriFor("pc_taskbar_autohide");
-    // Settings.System, read by SystemUI: 1 while the taskbar is shown over the apps (auto hide).
-    private static final String PC_BAR_REVEALED = "pc_bar_revealed";
-    // Settings.System, written by SystemUI's status window of the single bar when the pointer
-    // leaves it upwards: the time of that exit, so each one is a change.
-    private static final String PC_BAR_STATUS_EXIT = "pc_bar_status_exit";
     private static final float AUTOHIDE_EDGE_DP = 4f;
     private static final long AUTOHIDE_HOVER_DELAY_MS = 600;
     private static final long AUTOHIDE_TOUCH_DELAY_MS = 4000;
-    static final Uri URI_PC_STATUS_WIDTH = Secure.getUriFor("pc_status_width_px");
     static final Uri URI_PC_CLASSIC_BAR = Secure.getUriFor("pc_classic_bar");
     static final Uri URI_PC_BAR_DOCK = Secure.getUriFor("pc_bar_dock");
     // The floating bar (on when unset) and its attaching to the edge (off when unset).
@@ -435,7 +425,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         SettingsCache settingsCache = SettingsCache.INSTANCE.get(this);
         mIsUserSetupComplete = settingsCache.getValue(URI_USER_SETUP_COMPLETE);
         mIsSingleBar = settingsCache.getValue(URI_PC_SINGLE_BAR);
-        mIsAutoHide = isPrimaryDisplay && settingsCache.getValue(URI_PC_TASKBAR_AUTOHIDE);
+        // Each display has its own auto hide (Settings.Secure pc_taskbar_autohide, #486).
+        mIsAutoHide = readAutoHide(windowContext);
         mIsClassicBar = mIsSingleBar && settingsCache.getValue(URI_PC_CLASSIC_BAR);
         mIsBarDockSetting = settingsCache.getValue(URI_PC_BAR_DOCK);
         mIsBarFloatingSetting = settingsCache.getValue(URI_PC_BAR_FLOATING);
@@ -749,11 +740,12 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         mLastRequestedNonFullscreenSize = getDefaultTaskbarWindowSize();
         if (mIsAutoHide) {
             // Starts hidden: SystemUI's half of the single bar follows this value.
-            Settings.System.putInt(getContentResolver(), PC_BAR_REVEALED, 0);
+            Settings.System.putInt(getContentResolver(), PcBar.barRevealedKey(getDisplayId()), 0);
         }
         if (mIsAutoHide && mIsSingleBar) {
             getContentResolver().registerContentObserver(
-                    Settings.System.getUriFor(PC_BAR_STATUS_EXIT), false, mStatusExitObserver);
+                    Settings.System.getUriFor(PcBar.statusExitKey(getDisplayId())), false,
+                    mStatusExitObserver);
         }
         mWindowLayoutParams = createAllWindowParams();
         mLastUpdatedLayoutParams = new WindowManager.LayoutParams();
@@ -2681,6 +2673,15 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     }
 
     /**
+     * The auto hide of the display of {@code windowContext}: its own value, else the plain one
+     * (PcDisplaySettings).
+     */
+    static boolean readAutoHide(Context windowContext) {
+        return PcDisplaySettings.readInt(windowContext, PcDisplaySettings.AUTO_HIDE,
+                windowContext.getDisplay(), 0) != 0;
+    }
+
+    /**
      * Auto hide of the taskbar (Settings.Secure pc_taskbar_autohide): it reserves no space, and
      * while hidden its window is only a strip at the screen's bottom edge. The pointer reaching it
      * (or a touch on it) shows the taskbar over the apps. It hides when the pointer leaves, a few
@@ -2708,7 +2709,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             return;
         }
         mAutoHideRevealed = revealed;
-        Settings.System.putInt(getContentResolver(), PC_BAR_REVEALED, revealed ? 1 : 0);
+        Settings.System.putInt(getContentResolver(), PcBar.barRevealedKey(getDisplayId()),
+                revealed ? 1 : 0);
         setTaskbarWindowSize(mLastRequestedNonFullscreenSize);
     }
 
@@ -2908,8 +2910,10 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         mControllers.taskbarViewController.commitRunningAppsToUI();
     }
 
+    /** SystemUI's status area on this taskbar's display: each display has its own width. */
     static int readClassicStatusWidthPx(Context context) {
-        return Secure.getInt(context.getContentResolver(), "pc_status_width_px", 0);
+        return Secure.getInt(context.getContentResolver(),
+                PcBar.statusWidthKey(context.getDisplayId()), 0);
     }
 
     public boolean isUserSetupComplete() {

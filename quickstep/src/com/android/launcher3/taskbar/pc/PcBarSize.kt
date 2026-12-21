@@ -17,27 +17,27 @@
 package com.android.launcher3.taskbar.pc
 
 import android.content.Context
-import android.net.Uri
-import android.provider.Settings
+import android.view.Display
 
 /**
  * The size of a PC's taskbar (Settings.Secure pc_taskbar_size, Settings > System > Taskbar): 0 is
- * normal, 1 is large (1.25x) and 2 is larger (1.5x). SystemUI's PcBarSettings and the shell's
- * DisplayLayout keep the same table: change them together.
+ * normal, 1 is large (1.25x) and 2 is larger (1.5x). Each display keeps its own (PcDisplaySettings,
+ * #486). SystemUI's PcBarSettings and the shell's DisplayLayout keep the same table: change them
+ * together.
  */
 object PcBarSize {
     const val SETTING = "pc_taskbar_size"
 
-    @JvmField val URI: Uri = Settings.Secure.getUriFor(SETTING)
-
     private val SCALES = mapOf(0 to 1f, 1 to 1.25f, 2 to 1.5f)
 
     /**
-     * The setting of the user this launcher runs as. Not USER_CURRENT: while another user is in
-     * front (the login screen's system user) that needs INTERACT_ACROSS_USERS_FULL and threw.
+     * The size of [display]. The setting of the user this launcher runs as. Not USER_CURRENT:
+     * while another user is in front (the login screen's system user) that needs
+     * INTERACT_ACROSS_USERS_FULL and threw.
      */
     @JvmStatic
-    fun read(context: Context): Int = Settings.Secure.getInt(context.contentResolver, SETTING, 0)
+    fun read(context: Context, display: Display?): Int =
+        PcDisplaySettings.readInt(context, SETTING, display, 0)
 
     @JvmStatic fun scaleOf(level: Int): Float = SCALES[level] ?: 1f
 }
