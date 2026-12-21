@@ -552,6 +552,9 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
         // Unregister the back invoked callback after the view is closed and before the
         // mViewCallbacks is reset.
         unregisterOnBackInvokedCallback();
+        if (mViewCallbacks == null) {
+            return;
+        }
         SystemUiProxy.INSTANCE.get(getContext()).getFocusState().removeListener(mViewCallbacks);
 
         mViewCallbacks = null;
