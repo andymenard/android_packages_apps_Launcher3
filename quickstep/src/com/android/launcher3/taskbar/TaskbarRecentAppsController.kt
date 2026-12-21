@@ -409,6 +409,15 @@ class TaskbarRecentAppsController(
         return taskbarRunningTasks.flatMap { it.tasks }.find { it.key.id == id }
     }
 
+    /**
+     * The taskbar of another display lists the windows open on that display only (#486); the main
+     * display's lists them all, as before.
+     */
+    private fun isShownOnThisDisplay(task: Task): Boolean {
+        val activityContext = controllers.taskbarActivityContext
+        return activityContext.isPrimaryDisplay || task.key.displayId == activityContext.displayId
+    }
+
     private fun getOrderedAndWrappedRunningTasks(): List<SingleTask> {
         // We wrap each task in the Taskbar as a `SingleTask`.
         val orderFromId = orderedRunningTaskIds.withIndex().associate { (index, id) -> id to index }
@@ -448,6 +457,7 @@ class TaskbarRecentAppsController(
                                                 task.key.windowingMode,
                                             )
                                         }
+                                        .filter(::isShownOnThisDisplay)
                                         .map { task -> SingleTask(task) }
                                 }
 

@@ -77,8 +77,19 @@ class TaskbarDesktopModeController(
 
     fun shouldShowDesktopTasksInTaskbar(displayId: Int): Boolean {
         return isInDesktopMode(displayId) ||
-            taskbarActivityContext.showDesktopTaskbarForFreeformDisplay()
+            taskbarActivityContext.showDesktopTaskbarForFreeformDisplay() ||
+            isPcOtherDisplay(displayId)
     }
+
+    /**
+     * A PC's taskbar on another display, an external monitor: that display is a desktop, and its
+     * taskbar shows the windows open on it (TaskbarRecentAppsController), as a desktop-first
+     * display does, also when the shell has no desk active there (#486).
+     */
+    private fun isPcOtherDisplay(displayId: Int): Boolean =
+        displayId == taskbarActivityContext.displayId &&
+            !taskbarActivityContext.isPrimaryDisplay &&
+            taskbarActivityContext.pcBar != null
 
     fun getTaskbarCornerRoundness(doesAnyTaskRequireTaskbarRounding: Boolean): Float =
         TaskbarCornerRoundness.resolve(

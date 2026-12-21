@@ -23,11 +23,15 @@ import android.view.WindowManager.BadTokenException
 import android.view.WindowManager.LayoutParams
 import com.android.launcher3.util.RetryingExecutor
 
-/** A wrapper around [WindowManager] which retries addView using exponential backoff */
+/**
+ * A wrapper around [WindowManager] which retries addView using exponential backoff. [onAdded] runs
+ * each time the view was added.
+ */
 class SafeViewManager(
     private val windowManager: WindowManager,
     private val rootLayout: View,
     private val retryingExecutor: RetryingExecutor = RetryingExecutor(),
+    private val onAdded: () -> Unit = {},
 ) {
     private var viewAdded = false
 
@@ -37,6 +41,7 @@ class SafeViewManager(
             try {
                 windowManager.addView(rootLayout, params)
                 viewAdded = true
+                onAdded()
                 true
             } catch (e: BadTokenException) {
                 Log.d(TAG, "Failed to add window, tryCount=$tryCount", e)

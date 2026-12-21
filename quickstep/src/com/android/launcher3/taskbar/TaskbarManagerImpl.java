@@ -84,6 +84,7 @@ import com.android.launcher3.statemanager.StatefulActivity;
 import com.android.launcher3.taskbar.TaskbarNavButtonController.TaskbarNavButtonCallbacks;
 import com.android.launcher3.taskbar.pc.PcBar;
 import com.android.launcher3.taskbar.pc.PcBarSize;
+import com.android.launcher3.taskbar.pc.PcDisplaySettings;
 import com.android.launcher3.taskbar.unfold.NonDestroyableScopedUnfoldTransitionProgressProvider;
 import com.android.launcher3.util.ListenableStream;
 import com.android.launcher3.util.LockedUserState;
@@ -123,6 +124,8 @@ import kotlinx.coroutines.CoroutineDispatcher;
 
 import java.io.PrintWriter;
 import java.lang.ref.WeakReference;
+import java.util.Map;
+import java.util.function.Consumer;
 
 import javax.inject.Inject;
 import javax.inject.Named;
@@ -360,12 +363,6 @@ public class TaskbarManagerImpl {
                         v -> onSettingChanged(v, TaskbarActivityContext::isSingleBar));
         cleanupTasks.addCloseable(getTaskbarUiThread(), singleBarSafeCloseable);
 
-        var autoHideSafeCloseable = settingsCache
-                .getListenableRef(TaskbarActivityContext.URI_PC_TASKBAR_AUTOHIDE)
-                .forEach(getTaskbarUiThread(),
-                        v -> onSettingChanged(v, TaskbarActivityContext::isAutoHide));
-        cleanupTasks.addCloseable(getTaskbarUiThread(), autoHideSafeCloseable);
-
         var barFloatingSafeCloseable = settingsCache
                 .getListenableRef(TaskbarActivityContext.URI_PC_BAR_FLOATING)
                 .forEach(getTaskbarUiThread(),
@@ -424,58 +421,20 @@ public class TaskbarManagerImpl {
                         v -> onSettingChanged(v, TaskbarActivityContext::isHideButtonSetting));
         cleanupTasks.addCloseable(getTaskbarUiThread(), hideButtonSafeCloseable);
 
-        // The taskbar's size (Settings > System > Taskbar) is read when the taskbar is made.
-        ContentObserver barSizeObserver = new ContentObserver(getTaskbarUiThread().getHandler()) {
-            @Override
-            public void onChange(boolean selfChange) {
-                mResources.forEach(resource -> {
-                    var activity = resource.getTaskbar();
-                    var pcBar = activity == null ? null : activity.getPcBar();
-                    if (pcBar != null && pcBar.getSizeLevel() != PcBarSize.read(mBaseContext)) {
-                        recreateTaskbarForDisplay(resource, 0, "pcTaskbarSize");
-                    }
-                });
-            }
-        };
-        mBaseContext.getContentResolver().registerContentObserver(
-                PcBarSize.URI, false, barSizeObserver);
-        cleanupTasks.addCloseable(getTaskbarUiThread(), () ->
-                mBaseContext.getContentResolver().unregisterContentObserver(barSizeObserver));
-
-        // How many pinned apps the bar shows (Settings > System > Taskbar): the icons follow at once.
-        ContentObserver pinnedLimitObserver =
+        // The taskbar's options each display keeps (Settings > System > Taskbar, #486), and the
+        // width of SystemUI's status area on each display: one observer for all their names, any
+        // display's (onPerDisplaySettingChanged).
+        ContentObserver perDisplayObserver =
                 new ContentObserver(getTaskbarUiThread().getHandler()) {
             @Override
-            public void onChange(boolean selfChange) {
-                mResources.forEach(resource -> {
-                    var activity = resource.getTaskbar();
-                    if (activity != null) {
-                        activity.onPinnedLimitChanged();
-                    }
-                });
+            public void onChange(boolean selfChange, @Nullable Uri uri) {
+                onPerDisplaySettingChanged(uri);
             }
         };
         mBaseContext.getContentResolver().registerContentObserver(
-                PcBar.PINNED_LIMIT_URI, false, pinnedLimitObserver);
+                Settings.Secure.CONTENT_URI, true, perDisplayObserver);
         cleanupTasks.addCloseable(getTaskbarUiThread(), () ->
-                mBaseContext.getContentResolver().unregisterContentObserver(pinnedLimitObserver));
-
-        // SystemUI says how wide its status area is once it is laid out: the icons make room for it.
-        ContentObserver statusWidthObserver = new ContentObserver(getTaskbarUiThread().getHandler()) {
-            @Override
-            public void onChange(boolean selfChange) {
-                mResources.forEach(resource -> {
-                    var activity = resource.getTaskbar();
-                    if (activity != null) {
-                        activity.onClassicStatusWidthChanged();
-                    }
-                });
-            }
-        };
-        mBaseContext.getContentResolver().registerContentObserver(
-                TaskbarActivityContext.URI_PC_STATUS_WIDTH, false, statusWidthObserver);
-        cleanupTasks.addCloseable(getTaskbarUiThread(), () ->
-                mBaseContext.getContentResolver().unregisterContentObserver(statusWidthObserver));
+                mBaseContext.getContentResolver().unregisterContentObserver(perDisplayObserver));
 
         var navBarKidsModeSafeCloseable = settingsCache.getListenableRef(NAV_BAR_KIDS_MODE).forEach(
                 getTaskbarUiThread(),
@@ -615,6 +574,60 @@ public class TaskbarManagerImpl {
 
     public ListenableStream<TaskbarUIController> getPrimaryDisplayUiControllerStream() {
         return mPrimaryDisplayUiControllerStream;
+    }
+
+    /**
+     * What a change of a Settings.Secure name, for any display, does to each display's taskbar
+     * (#486): each taskbar compares the value of its own display with the one it shows.
+     */
+    private final Map<String, Consumer<PerDisplayTaskbarResource>> mPerDisplaySettingActions =
+            Map.of(
+                    PcDisplaySettings.AUTO_HIDE, this::onAutoHideSettingChanged,
+                    PcBarSize.SETTING, this::onBarSizeSettingChanged,
+                    PcBar.PINNED_LIMIT, resource -> withTaskbar(resource,
+                            TaskbarActivityContext::onPinnedLimitChanged),
+                    // SystemUI says how wide its status area is once it is laid out: the icons
+                    // make room for it.
+                    PcBar.STATUS_WIDTH, resource -> withTaskbar(resource,
+                            TaskbarActivityContext::onClassicStatusWidthChanged));
+
+    private void onPerDisplaySettingChanged(@Nullable Uri uri) {
+        mPerDisplaySettingActions.forEach((name, action) -> {
+            if (PcDisplaySettings.isOptionUri(uri, name)) {
+                mResources.forEach(action);
+            }
+        });
+    }
+
+    private static void withTaskbar(PerDisplayTaskbarResource resource,
+            Consumer<TaskbarActivityContext> action) {
+        var activity = resource.getTaskbar();
+        if (activity != null) {
+            action.accept(activity);
+        }
+    }
+
+    /**
+     * The auto hide is read when the taskbar is made: a taskbar whose display has another value
+     * now is made again.
+     */
+    private void onAutoHideSettingChanged(PerDisplayTaskbarResource resource) {
+        var activity = resource.getTaskbar();
+        boolean autoHide = TaskbarActivityContext.readAutoHide(resource.getWindowContext());
+        if (activity != null && activity.isAutoHide() != autoHide) {
+            recreateTaskbarForDisplay(resource, 0, "pcTaskbarAutoHide");
+        }
+    }
+
+    /** The taskbar's size is read when the taskbar is made, as the auto hide. */
+    private void onBarSizeSettingChanged(PerDisplayTaskbarResource resource) {
+        var activity = resource.getTaskbar();
+        var pcBar = activity == null ? null : activity.getPcBar();
+        Context windowContext = resource.getWindowContext();
+        int size = PcBarSize.read(windowContext, windowContext.getDisplay());
+        if (pcBar != null && pcBar.getSizeLevel() != size) {
+            recreateTaskbarForDisplay(resource, 0, "pcTaskbarSize");
+        }
     }
 
     private Unit onSettingChanged(boolean newValue,

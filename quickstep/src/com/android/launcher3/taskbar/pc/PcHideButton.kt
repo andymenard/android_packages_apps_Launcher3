@@ -41,12 +41,12 @@ class PcHideButton(
 
     private fun toggleAutoHide() {
         val next = if (context.isAutoHide) 0 else 1
-        Settings.Secure.putInt(context.contentResolver, AUTOHIDE, next)
+        // This display's own auto hide: the plain setting on the built-in display (#486).
+        val key = PcDisplaySettings.keyOf(PcDisplaySettings.AUTO_HIDE, context.display)
+        Settings.Secure.putInt(context.contentResolver, key, next)
     }
 
     companion object {
-        private const val AUTOHIDE = "pc_taskbar_autohide"
-
         @JvmStatic
         fun glyphOf(context: TaskbarActivityContext): Int =
             if (context.isAutoHide) R.drawable.ic_pc_bar_show else R.drawable.ic_pc_bar_hide
