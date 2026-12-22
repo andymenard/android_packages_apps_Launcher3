@@ -28,6 +28,9 @@ import android.view.animation.PathInterpolator;
  *
  * It scrolls what the view draws and leaves the view in its place: a translated view is no longer
  * under the pointer for its parent, and the hidden bar missed the hover that shows it.
+ *
+ * SystemUI's StatusBarAutoHideSlide moves the status half of the single bar with the same durations
+ * and curves: change them together.
  */
 class TaskbarAutoHideSlide {
     private static final long SHOW_DURATION_MS = 220;

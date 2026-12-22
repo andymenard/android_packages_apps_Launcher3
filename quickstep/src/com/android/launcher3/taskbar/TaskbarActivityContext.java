@@ -336,8 +336,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     // main thread touched its window from the wrong thread and crashed the launcher (#229).
     private final Handler mAutoHideHandler = getUiExecutor().getHandler();
     private final Runnable mAutoHideRunnable = () -> setAutoHideRevealed(false);
-    // Null without auto hide, and in the single bar: the bar's end is SystemUI's status window,
-    // which shows and hides at once and would come apart from a sliding taskbar.
+    // Null without auto hide. The single bar's end is SystemUI's status window, which slides along
+    // (StatusBarAutoHideSlide) when barRevealedKey changes.
     @Nullable private TaskbarAutoHideSlide mAutoHideSlide;
     /**
      * The single bar's status window is SystemUI's and covers the bar's end: a pointer that moves
@@ -470,7 +470,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         boolean isTransientTaskbar = isTransientTaskbar();
         int taskbarLayout = isTransientTaskbar ? R.layout.transient_taskbar : R.layout.taskbar;
         mDragLayer = (TaskbarDragLayer) mLayoutInflater.inflate(taskbarLayout, null, false);
-        if (mIsAutoHide && !mIsSingleBar) {
+        if (mIsAutoHide) {
             mAutoHideSlide = new TaskbarAutoHideSlide(mDragLayer,
                     () -> setTaskbarWindowSize(mLastRequestedNonFullscreenSize));
         }
