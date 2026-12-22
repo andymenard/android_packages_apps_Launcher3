@@ -329,6 +329,9 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     private final boolean mIsSingleBar;
     private final boolean mIsAutoHide;
     private boolean mAutoHideRevealed;
+    // Auto hide hides the bar only while a window fills the screen.
+    private boolean mHasMaximizedWindow;
+    private boolean mIsPointerOnBar;
     // On the taskbar's own thread (getUiExecutor, TASKBAR_UI_THREAD when that flag is on): hiding the bar from the
     // main thread touched its window from the wrong thread and crashed the launcher (#229).
     private final Handler mAutoHideHandler = getUiExecutor().getHandler();
@@ -2710,17 +2713,41 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         return Math.max(2, Math.round(AUTOHIDE_EDGE_DP * getResources().getDisplayMetrics().density));
     }
 
+    /**
+     * The open windows changed, {@code hasMaximizedWindow} being whether one of them fills the
+     * screen. Without one an auto hidden bar stays shown: it covers nothing.
+     */
+    void onMaximizedWindowChanged(boolean hasMaximizedWindow) {
+        if (!mIsAutoHide || mIsDestroyed) {
+            return;
+        }
+        boolean hadMaximizedWindow = mHasMaximizedWindow;
+        mHasMaximizedWindow = hasMaximizedWindow;
+        if (!hasMaximizedWindow) {
+            mAutoHideHandler.removeCallbacks(mAutoHideRunnable);
+            setAutoHideRevealed(true);
+        } else if (!hadMaximizedWindow && !mIsPointerOnBar) {
+            // With the pointer on the bar, it hides once the pointer leaves.
+            mAutoHideHandler.removeCallbacks(mAutoHideRunnable);
+            mAutoHideHandler.postDelayed(mAutoHideRunnable, AUTOHIDE_HOVER_DELAY_MS);
+        }
+    }
+
     private void setAutoHideRevealed(boolean revealed) {
         if (!mIsAutoHide || mIsDestroyed || revealed == mAutoHideRevealed) {
             return;
         }
+        if (!revealed && !mHasMaximizedWindow) {
+            return;
+        }
         if (!revealed && (isTaskbarWindowFullscreen()
-                || mControllers.taskbarAutohideSuspendController.isSuspended()
+                || mControllers.taskbarAutohideSuspendController.isSuspendedForAutoHide()
                 || mControllers.bubbleControllers
                         .map(c -> c.bubbleBarViewController.isExpanded()).orElse(false))) {
-            // A popup, a drag, the app list or a bubble is open: ask again later.
+            // A popup, a drag, the app list or a bubble is open: ask again soon, so the bar hides
+            // shortly after it closes.
             mAutoHideHandler.removeCallbacks(mAutoHideRunnable);
-            mAutoHideHandler.postDelayed(mAutoHideRunnable, AUTOHIDE_TOUCH_DELAY_MS);
+            mAutoHideHandler.postDelayed(mAutoHideRunnable, AUTOHIDE_HOVER_DELAY_MS);
             return;
         }
         mAutoHideRevealed = revealed;
@@ -2760,6 +2787,9 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         if (!mIsAutoHide) {
             return;
         }
+        mIsPointerOnBar = ev.getActionMasked() != MotionEvent.ACTION_HOVER_EXIT
+                && (mPcBar == null
+                        || mPcBar.isOverBar(ev.getX(), ev.getY(), mDragLayer.getHeight()));
         switch (ev.getActionMasked()) {
             case MotionEvent.ACTION_HOVER_ENTER:
             case MotionEvent.ACTION_HOVER_MOVE:

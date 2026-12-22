@@ -15,6 +15,7 @@
  */
 package com.android.launcher3.taskbar
 
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.Context
 import android.os.UserHandle
 import android.util.Log
@@ -426,6 +427,37 @@ class TaskbarRecentAppsController(
             .sortedWith(compareBy(nullsLast()) { orderFromId[it.task.key.id] })
     }
 
+    /**
+     * Whether a window seen on this display fills it: a maximized or immersive one of the desktop,
+     * or a fullscreen task in front of it. The list is loaded again when a window's bounds or
+     * visibility change.
+     */
+    private fun hasMaximizedWindow(): Boolean {
+        val taskbarContext = controllers.taskbarActivityContext
+        val screen = taskbarContext.deviceProfile.deviceProperties
+        val isOnDesktop =
+            taskbarRunningTasks
+                .flatMap { it.tasks }
+                .any { task ->
+                    val bounds = task.appBounds
+                    task.key.displayId == taskbarContext.displayId &&
+                        task.isVisible &&
+                        !task.isMinimized &&
+                        bounds != null &&
+                        bounds.left <= 0 &&
+                        bounds.right >= screen.widthPx &&
+                        bounds.bottom >= screen.heightPx &&
+                        // No more than the top bar is left above it.
+                        bounds.top * 10 <= screen.heightPx
+                }
+        if (isOnDesktop) return true
+        // The last one is the current one.
+        val current = allRecentTasks.lastOrNull() as? SingleTask ?: return false
+        return controllers.taskbarStashController.isInApp &&
+            current.task.key.displayId == taskbarContext.displayId &&
+            current.task.key.windowingMode == WINDOWING_MODE_FULLSCREEN
+    }
+
     private fun reloadRecentTasksIfNeeded() {
         if (recentsModel.isTaskListValid(taskListChangeId)) return
         if (loadingRecentsTasks) {
@@ -468,6 +500,7 @@ class TaskbarRecentAppsController(
                                 else -> emptyList<GroupTask>()
                             }
                         }
+                    controllers.taskbarActivityContext.onMaximizedWindowChanged(hasMaximizedWindow())
                     val runningTasksChanged = oldRunningTaskdIds != runningTaskIds
                     val minimizedTasksChanged = oldMinimizedTaskIds != minimizedTaskIds
 
