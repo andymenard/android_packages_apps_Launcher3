@@ -1260,10 +1260,12 @@ class PcBar(
         fun barRevealedKey(displayId: Int): String = keyOfDisplay(BAR_REVEALED, displayId)
 
         /**
-         * Settings.System, written by SystemUI's status window of the single bar when the pointer
-         * leaves it upwards: the time of that exit, so each one is a change.
+         * Settings.System, written by SystemUI's status window of the single bar:
+         * [STATUS_EXIT_POINTER_ON] while the pointer is over it, else the time the pointer left it,
+         * so each exit is a change.
          */
         const val STATUS_EXIT = "pc_bar_status_exit"
+        const val STATUS_EXIT_POINTER_ON = 0L
 
         @JvmStatic
         fun statusExitKey(displayId: Int): String = keyOfDisplay(STATUS_EXIT, displayId)
