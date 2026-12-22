@@ -333,6 +333,9 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     // main thread touched its window from the wrong thread and crashed the launcher (#229).
     private final Handler mAutoHideHandler = getUiExecutor().getHandler();
     private final Runnable mAutoHideRunnable = () -> setAutoHideRevealed(false);
+    // Null without auto hide, and in the single bar: the bar's end is SystemUI's status window,
+    // which shows and hides at once and would come apart from a sliding taskbar.
+    @Nullable private TaskbarAutoHideSlide mAutoHideSlide;
     /**
      * The single bar's status window is SystemUI's and covers the bar's end: a pointer that moves
      * onto it leaves this window on the bar's rows, which keeps the bar shown, and its exit from
@@ -464,6 +467,10 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         boolean isTransientTaskbar = isTransientTaskbar();
         int taskbarLayout = isTransientTaskbar ? R.layout.transient_taskbar : R.layout.taskbar;
         mDragLayer = (TaskbarDragLayer) mLayoutInflater.inflate(taskbarLayout, null, false);
+        if (mIsAutoHide && !mIsSingleBar) {
+            mAutoHideSlide = new TaskbarAutoHideSlide(mDragLayer,
+                    () -> setTaskbarWindowSize(mLastRequestedNonFullscreenSize));
+        }
         TaskbarView taskbarView = mDragLayer.findViewById(R.id.taskbar_view);
         TaskbarScrimView taskbarScrimView = mDragLayer.findViewById(R.id.taskbar_scrim);
         NearestTouchFrame navButtonsView = mDragLayer.findViewById(R.id.navbuttons_view);
@@ -1391,6 +1398,9 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         super.onDestroy();
         getContentResolver().unregisterContentObserver(mStatusExitObserver);
         mAutoHideHandler.removeCallbacks(mAutoHideRunnable);
+        if (mAutoHideSlide != null) {
+            mAutoHideSlide.reset();
+        }
         if (mPcBar != null) {
             mPcBar.onDestroy();
         }
@@ -1745,6 +1755,10 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         }
         boolean isFullscreenRequest = size == MATCH_PARENT;
         if (size == MATCH_PARENT) {
+            if (mAutoHideSlide != null) {
+                // What asks for the whole screen (a popup, a drag) draws in the bar's window too.
+                mAutoHideSlide.reset();
+            }
             size = mDeviceProfile.getDeviceProperties().getHeightPx();
         } else {
             mLastRequestedNonFullscreenSize = size;
@@ -2689,7 +2703,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
      * unless something of the taskbar is open.
      */
     private int getAutoHideWindowSize(int size) {
-        if (!mIsAutoHide || mAutoHideRevealed) {
+        if (!mIsAutoHide || mAutoHideRevealed
+                || (mAutoHideSlide != null && mAutoHideSlide.isHiding())) {
             return size;
         }
         return Math.max(2, Math.round(AUTOHIDE_EDGE_DP * getResources().getDisplayMetrics().density));
@@ -2711,6 +2726,14 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         mAutoHideRevealed = revealed;
         Settings.System.putInt(getContentResolver(), PcBar.barRevealedKey(getDisplayId()),
                 revealed ? 1 : 0);
+        if (mAutoHideSlide != null) {
+            int distance = mControllers.taskbarStashController.getTouchableHeight();
+            if (revealed) {
+                mAutoHideSlide.show(distance);
+            } else {
+                mAutoHideSlide.hide(distance);
+            }
+        }
         setTaskbarWindowSize(mLastRequestedNonFullscreenSize);
     }
 
