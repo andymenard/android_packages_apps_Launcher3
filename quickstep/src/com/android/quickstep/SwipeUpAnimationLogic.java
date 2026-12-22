@@ -38,6 +38,7 @@ import com.android.launcher3.anim.AnimationSuccessListener;
 import com.android.launcher3.anim.AnimatorPlaybackController;
 import com.android.launcher3.anim.PendingAnimation;
 import com.android.launcher3.logging.FileLog;
+import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.touch.PagedOrientationHandler;
 import com.android.launcher3.views.ClipIconView;
 import com.android.quickstep.RemoteTargetGluer.RemoteTargetHandle;
@@ -118,6 +119,12 @@ public abstract class SwipeUpAnimationLogic implements
                 .getSwipeUpDestinationAndLength(dp, mContext, TEMP_RECT,
                         mRemoteTargetHandles[0].getTaskViewSimulator().getOrientationState()
                                 .getOrientationHandler());
+        if (isThreeFingerSwipeOnDesk()) {
+            // TrackpadDesktopOverviewInputConsumer scales the travel that opens Overview to the
+            // screen's height. The desk's bottom only moves by the taskbar's height, so tracked over
+            // that, the first 2% of the touchpad opened Overview and the rest flung the desk away.
+            mTransitionDragLength = dp.getDeviceProperties().getHeightPx();
+        }
         mDragLengthFactor = (float) dp.getDeviceProperties().getHeightPx() / mTransitionDragLength;
 
         for (RemoteTargetHandle remoteHandle : mRemoteTargetHandles) {
@@ -135,6 +142,13 @@ public abstract class SwipeUpAnimationLogic implements
                     taskViewSimulator.recentsViewSecondaryTranslation, AnimatedFloat.VALUE
             ));
         }
+    }
+
+    /** Whether this is a three finger swipe on the touchpad while a desk is showing. */
+    protected boolean isThreeFingerSwipeOnDesk() {
+        return mGestureState.isThreeFingerTrackpadGesture()
+                && DesktopVisibilityController.INSTANCE.get(mContext)
+                        .isInDesktopMode(mGestureState.getDisplayId());
     }
 
     protected float getShiftFromDisplacement(float displacement) {

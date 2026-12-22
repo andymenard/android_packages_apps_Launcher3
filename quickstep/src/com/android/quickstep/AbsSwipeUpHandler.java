@@ -1426,6 +1426,11 @@ public abstract class AbsSwipeUpHandler<
         if (isCancel) {
             potentialReason.append("isCancel = true");
             endTarget = LAST_TASK;
+        } else if (getCurrentShiftValue() >= 1 && isThreeFingerSwipeOnDesk()) {
+            // Overview is fully open under the fingers: lifting them often reads as a small move
+            // down, which must not close it again.
+            potentialReason.append("three finger swipe reached Overview");
+            endTarget = RECENTS;
         } else if (isFlingY) {
             potentialReason.append("isFlingY = true -> used calculateEndTargetForFlingY -> ");
             endTarget = calculateEndTargetForFlingY(
