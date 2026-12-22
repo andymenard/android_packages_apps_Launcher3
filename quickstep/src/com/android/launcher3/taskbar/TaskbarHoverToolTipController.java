@@ -120,6 +120,7 @@ public class TaskbarHoverToolTipController implements View.OnHoverListener {
 
         mHoverPreviewView = new HoverPreviewView(arrowContextWrapper);
         mHoverPreviewView.setOnHoverListener(this::onPreviewHover);
+        mHoverPreviewView.setOnClosedCallback(this::onHoverPreviewClosed);
         mHoverPreviewView.setAlpha(0);
         AnimatorSet previewOpenAnimator = new AnimatorSet();
         previewOpenAnimator.play(ObjectAnimator.ofFloat(mHoverPreviewView, ALPHA, 0f, 1f));
@@ -187,6 +188,15 @@ public class TaskbarHoverToolTipController implements View.OnHoverListener {
     private void closeHoverPreview() {
         cancelPreviewClose();
         mHoverPreviewView.close(/* animate= */ false);
+    }
+
+    /**
+     * Gives back what the open preview took, whoever closed it: a click on an icon closes every
+     * floating view, and the taskbar window stayed fullscreen, which kept an auto hidden taskbar
+     * shown until another preview had opened and closed.
+     */
+    private void onHoverPreviewClosed() {
+        cancelPreviewClose();
         mActivity.getControllers().taskbarInsetsController.setHoverPreviewView(null);
         mActivity.setTaskbarWindowFullscreen(false, TASKBAR_WINDOW_HOVER_PREVIEW);
         mActivity.setAutohideSuspendFlag(FLAG_AUTOHIDE_SUSPEND_HOVERING_ICONS, false);
