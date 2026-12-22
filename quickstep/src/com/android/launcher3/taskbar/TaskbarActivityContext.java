@@ -331,6 +331,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     private boolean mAutoHideRevealed;
     // Auto hide hides the bar only while a window fills the screen.
     private boolean mHasMaximizedWindow;
+    // What SystemUI was last told (PcBar.windowFillsScreenKey), null before the first time.
+    @Nullable private Boolean mReportedMaximizedWindow;
     private boolean mIsPointerOnBar;
     // The pointer is over SystemUI's status window, the end of the single bar.
     private boolean mIsPointerOnStatusWindow;
@@ -2717,10 +2719,19 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
 
     /**
      * The open windows changed, {@code hasMaximizedWindow} being whether one of them fills the
-     * screen. Without one an auto hidden bar stays shown: it covers nothing.
+     * screen. Without one an auto hidden bar stays shown: it covers nothing. SystemUI's top bar has
+     * its own auto hide and follows the same test, so it is told with or without the taskbar's.
      */
     void onMaximizedWindowChanged(boolean hasMaximizedWindow) {
-        if (!mIsAutoHide || mIsDestroyed) {
+        if (mIsDestroyed) {
+            return;
+        }
+        if (mReportedMaximizedWindow == null || mReportedMaximizedWindow != hasMaximizedWindow) {
+            mReportedMaximizedWindow = hasMaximizedWindow;
+            Settings.System.putInt(getContentResolver(),
+                    PcBar.windowFillsScreenKey(getDisplayId()), hasMaximizedWindow ? 1 : 0);
+        }
+        if (!mIsAutoHide) {
             return;
         }
         boolean hadMaximizedWindow = mHasMaximizedWindow;
