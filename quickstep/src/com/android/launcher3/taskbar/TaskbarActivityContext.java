@@ -2774,6 +2774,11 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
      * shown until the pointer came back (#313).
      */
     private boolean isExitOnBarRows(MotionEvent ev) {
+        if (!mIsSingleBar) {
+            // No window covers the bar here, so every exit leaves it. An exit can carry the last
+            // position inside the bar, and a button pressed on the bar starts its own wait.
+            return false;
+        }
         int height = mDragLayer.getHeight();
         int barTop = height - mControllers.taskbarStashController.getTouchableHeight();
         return ev.getY() >= barTop && ev.getY() < height
