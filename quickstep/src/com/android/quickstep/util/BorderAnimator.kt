@@ -59,6 +59,8 @@ private constructor(
             style = Paint.Style.STROKE
             alpha = 0
         }
+    // The animation sets the paint's alpha, which would turn a transparent color into opaque black.
+    private var isTransparent = Color.alpha(borderColor) == 0
     private var runningBorderAnimation: Animator? = null
     private var runningColorAnimation: Animator? = null
 
@@ -72,7 +74,7 @@ private constructor(
         private val BORDER_COLOR_PROPERTY: IntProperty<BorderAnimator> =
             object : IntProperty<BorderAnimator>("color") {
                 override fun setValue(animator: BorderAnimator, color: Int) {
-                    animator.borderPaint.color = color
+                    animator.setPaintColor(color)
                     animator.updateOutline()
                 }
 
@@ -172,6 +174,11 @@ private constructor(
         }
     }
 
+    private fun setPaintColor(@ColorInt color: Int) {
+        borderPaint.color = color
+        isTransparent = Color.alpha(color) == 0
+    }
+
     private fun updateOutline() {
         val interpolatedProgress = interpolator.getInterpolation(borderAnimationProgress.value)
         borderAnimationParams.animationProgress = interpolatedProgress
@@ -186,6 +193,7 @@ private constructor(
      * Call this method in the target view's [View.draw] method after calling super.
      */
     fun drawBorder(canvas: Canvas) {
+        if (isTransparent) return
         with(borderAnimationParams) {
             val radius = borderRadiusPx + radiusAdjustment
             canvas.drawRoundRect(
@@ -251,7 +259,7 @@ private constructor(
         // If the border is hidden, just update the border paint color - the new color will be used
         // once the border becomes visible.
         if (borderAnimationParams.animationProgress == 0f) {
-            borderPaint.color = borderColor
+            setPaintColor(borderColor)
             return
         }
 
