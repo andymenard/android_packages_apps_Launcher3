@@ -183,7 +183,9 @@ class TaskbarInsetsController(val context: TaskbarActivityContext) : LoggableTas
                 // only add the taskbar touch region if not on home, and when taskbar is not shown
                 // on home
                 val bottom = windowLayoutParams.height
-                val top = bottom - taskbarTouchableHeight
+                // An auto hidden taskbar's window is a strip thinner than the bar: without the limit
+                // the region reached above the strip and took the clicks of the app there.
+                val top = maxOf(0, bottom - taskbarTouchableHeight)
                 val right = context.deviceProfile.deviceProperties.widthPx
                 defaultTouchableRegion.addBoundsToRegion(Rect(/* left= */ 0, top, right, bottom))
             }
@@ -350,6 +352,23 @@ class TaskbarInsetsController(val context: TaskbarActivityContext) : LoggableTas
     }
 
     /**
+     * A PC's dock takes touches only where it is: the window spans the screen, and beside the dock
+     * it shows the app, which gets the clicks there. The bubble bar, when shown, keeps its bounds.
+     */
+    private fun removeDockSides(region: Region, keepsBubbleBar: Boolean) {
+        val dock = context.pcBar?.dockSpan ?: return
+        val height = context.dragLayer.height
+        val top = maxOf(0, height - controllers.taskbarStashController.touchableHeight)
+        region.op(0, top, dock.first, height, Region.Op.DIFFERENCE)
+        region.op(dock.last, top, context.dragLayer.width, height, Region.Op.DIFFERENCE)
+        if (!keepsBubbleBar) return
+        controllers.bubbleControllers.getOrNull()?.bubbleBarViewController?.let {
+            region.addBoundsToRegion(it.bubbleBarBounds)
+            region.addBoundsToRegion(it.flyoutBounds)
+        }
+    }
+
+    /**
      * Called to update the touchable insets.
      *
      * @see ViewTreeObserver.InternalInsetsInfo.setTouchableInsets
@@ -436,6 +455,7 @@ class TaskbarInsetsController(val context: TaskbarActivityContext) : LoggableTas
             // take the pointer, the apps keep the rest of the screen.
             touchableInsets = TOUCHABLE_INSETS_REGION
             insetsInfo.touchableRegion.set(defaultTouchableRegion)
+            removeDockSides(insetsInfo.touchableRegion, includeBubbleBarBounds())
             debugTouchableRegion.lastSetTouchableReason = DEFAULT_TOUCH_REGION
         } else if (context.isTaskbarWindowFullscreen) {
             // Intercept entire fullscreen window.
@@ -471,6 +491,7 @@ class TaskbarInsetsController(val context: TaskbarActivityContext) : LoggableTas
                 debugTouchableRegion.lastSetTouchableBounds.set(region.bounds)
             } else {
                 insetsInfo.touchableRegion.set(defaultTouchableRegion)
+                removeDockSides(insetsInfo.touchableRegion, includeBubbleBarBounds())
                 debugTouchableRegion.lastSetTouchableReason = DEFAULT_TOUCH_REGION
                 debugTouchableRegion.lastSetTouchableBounds.set(defaultTouchableRegion.bounds)
             }

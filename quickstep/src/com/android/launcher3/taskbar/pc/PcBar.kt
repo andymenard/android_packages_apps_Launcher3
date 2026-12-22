@@ -61,6 +61,8 @@ import com.android.quickstep.util.SingleTask
 import com.android.systemui.shared.system.ActivityManagerWrapper
 import java.util.Collections
 import java.util.WeakHashMap
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -361,6 +363,12 @@ class PcBar(
      */
     fun isWithinBar(x: Float): Boolean =
         !mode.isDock || dockRight <= dockLeft || x in dockLeft..dockRight
+
+    /** The dock's left and right edges in the taskbar view, or null in any other layout. */
+    val dockSpan: IntRange?
+        get() =
+            if (!mode.isDock || dockRight <= dockLeft) null
+            else floor(dockLeft).toInt()..ceil(dockRight).toInt()
 
     private var taskbarView: View? = null
     private var navContainer: View? = null
